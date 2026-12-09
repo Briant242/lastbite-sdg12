@@ -1,0 +1,9 @@
+# SQLite Database
+instance/
+*.db
+
+# Python Cache & Virtual Environment
+__pycache__/
+*.pyc
+venv/
+.env
