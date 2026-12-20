@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}QR Pickup Pass — {{ order.order_code }}{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/qr-pickup-pass.css') }}">
+{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-canvas-offwhite">
+    <div class="flex-1 flex flex-col">
+      <header class="px-5 pt-5 pb-4 bg-pure-white border-b border-border-hairline flex items-center justify-between">
+        <a href="{{ url_for('buyer.explore') }}" aria-label="Back to Explore" class="w-9 h-9 -ml-2 rounded-card-sm inline-flex items-center justify-center text-ink-dark hover:bg-hover-subtle">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </a>
+        <h1 class="font-headline text-location-lg text-ink-dark">QR Pickup Pass</h1>
+        <span class="w-9"></span>
+      </header>
+
+      <main class="px-5 py-6 flex flex-col gap-5">
+        <section class="p-6 rounded-card bg-pure-white border border-border-hairline flex flex-col items-center gap-4 text-center">
+          <span class="px-3 py-1 rounded-full font-label text-label-xs uppercase tracking-wider {{ 'bg-soft-sage text-soft-sage-ink' if order.status == 'completed' else 'bg-amber-soft text-amber-ink' }}">
+            {{ 'Picked Up & Paid' if order.status == 'completed' else 'Ready for Pickup' }}
+          </span>
+
+          <div class="w-36 h-36 rounded-card border border-border-hairline bg-surface-field p-3 flex items-center justify-center" aria-label="QR Code for {{ order.order_code }}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full">
+              <rect x="4" y="4" width="28" height="28" fill="none" stroke="#181D13" stroke-width="6"></rect>
+              <rect x="13" y="13" width="10" height="10" fill="#181D13"></rect>
+              <rect x="68" y="4" width="28" height="28" fill="none" stroke="#181D13" stroke-width="6"></rect>
+              <rect x="77" y="13" width="10" height="10" fill="#181D13"></rect>
+              <rect x="4" y="68" width="28" height="28" fill="none" stroke="#181D13" stroke-width="6"></rect>
+              <rect x="13" y="77" width="10" height="10" fill="#181D13"></rect>
+              <rect x="44" y="8" width="8" height="8" fill="#181D13"></rect>
+              <rect x="44" y="24" width="16" height="8" fill="#181D13"></rect>
+              <rect x="40" y="44" width="20" height="20" fill="#42792F"></rect>
+              <rect x="68" y="44" width="12" height="8" fill="#181D13"></rect>
+              <rect x="84" y="56" width="12" height="12" fill="#181D13"></rect>
+              <rect x="44" y="72" width="12" height="12" fill="#181D13"></rect>
+              <rect x="64" y="76" width="28" height="8" fill="#181D13"></rect>
+              <rect x="64" y="88" width="12" height="8" fill="#181D13"></rect>
+            </svg>
+          </div>
+
+          <div>
+            <p class="font-label text-label-xs text-muted-ink">Order Code</p>
+            <h2 class="font-headline text-banner-lg text-ink-dark tabular-nums">#{{ order.order_code }}</h2>
+            <p class="font-body text-body-sm text-muted-ink">{{ order.merchant.business_name }}</p>
+          </div>
+        </section>
+
+        <section class="p-4 rounded-card bg-pure-white border border-border-hairline flex flex-col gap-3">
+          <h3 class="font-headline text-card-title text-ink-dark">Items</h3>
+          <ul class="flex flex-col gap-2">
+            {% for item in order.items %}
+              <li class="flex items-center justify-between text-body-sm">
+                <span class="text-ink-dark">{{ item.quantity }}x {{ item.product_name }}</span>
+                <span class="font-headline text-ink-dark tabular-nums">{{ item.subtotal }}k</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <hr class="border-0 border-t border-border-hairline">
+          <div class="flex items-center justify-between text-body-sm">
+            <span class="text-muted-ink">Food waste prevented</span>
+            <span class="font-headline text-brand-green-ink tabular-nums">+{{ order.total_weight_kg }} kg</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-headline text-card-title text-ink-dark">Pay Cash at Counter</span>
+            <span class="font-headline text-price-xl text-ink-dark tabular-nums">{{ order.total_price }}k</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    {% with active_tab='orders' %}{% include "partials/buyer_nav.html" %}{% endwith %}
+  </div>
+{% endblock %}
+{% block page_js %}{% endblock %}

@@ -1,0 +1,9 @@
+/* Page-specific styles: Merchant Pending Verification */
+
+:root {
+  --color-olive-ring: rgba(255, 255, 255, 0.16);
+  --radius-sheet: 28px;
+  --text-label-sm-font-size: 13px;
+  --text-label-sm-line-height: 18px;
+  --text-label-xs-font-weight: 600;
+}

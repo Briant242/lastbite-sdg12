@@ -1,0 +1,32 @@
+<nav aria-label="Bottom navigation" class="sticky bottom-0 z-30 bg-pure-white border-t border-border-hairline px-2 py-2 grid grid-cols-4">
+  <a href="{{ url_for('buyer.explore') }}" class="flex flex-col items-center justify-center gap-1 py-1 rounded-card-sm {{ 'text-brand-green-ink' if active_tab == 'explore' else 'text-muted-ink hover:text-ink-dark' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ '2' if active_tab == 'explore' else '1.5' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+      <polyline points="9 22 9 12 15 12 15 22"></polyline>
+    </svg>
+    <span class="font-label text-label-xs">Explore</span>
+  </a>
+  <a href="{{ url_for('buyer.nearby') }}" class="flex flex-col items-center justify-center gap-1 py-1 rounded-card-sm {{ 'text-brand-green-ink' if active_tab == 'nearby' else 'text-muted-ink hover:text-ink-dark' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ '2' if active_tab == 'nearby' else '1.5' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+      <circle cx="12" cy="10" r="3"></circle>
+    </svg>
+    <span class="font-label text-label-xs">Nearby</span>
+  </a>
+  <a href="{{ url_for('buyer.latest_pass') }}" class="flex flex-col items-center justify-center gap-1 py-1 rounded-card-sm {{ 'text-brand-green-ink' if active_tab == 'orders' else 'text-muted-ink hover:text-ink-dark' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ '2' if active_tab == 'orders' else '1.5' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="5" height="5" x="3" y="3" rx="1"></rect>
+      <rect width="5" height="5" x="16" y="3" rx="1"></rect>
+      <rect width="5" height="5" x="3" y="16" rx="1"></rect>
+      <path d="M21 16h-3a2 2 0 0 0-2 2v3"></path>
+    </svg>
+    <span class="font-label text-label-xs">Pass</span>
+  </a>
+  <a href="{{ url_for('buyer.impact_profile') }}" class="flex flex-col items-center justify-center gap-1 py-1 rounded-card-sm {{ 'text-brand-green-ink' if active_tab == 'profile' else 'text-muted-ink hover:text-ink-dark' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ '2' if active_tab == 'profile' else '1.5' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+      <circle cx="12" cy="7" r="4"></circle>
+    </svg>
+    <span class="font-label text-label-xs">Profile</span>
+  </a>
+</nav>

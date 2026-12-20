@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}SDGs 12 Impact Profile — Last Bite{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-canvas-offwhite">
+    <div class="flex-1 flex flex-col gap-5 px-5 pt-6 pb-6">
+      <header class="flex items-center justify-between gap-3">
+        <div class="flex flex-col">
+          <h1 class="font-headline text-banner-lg text-ink-dark">{{ user.name }}</h1>
+          <p class="font-body text-body-sm text-muted-ink">{{ user.email }} · {{ user.role|title }}</p>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="px-3 py-1.5 rounded-full bg-pure-white border border-border-hairline font-label text-label-xs text-muted-ink hover:text-ink-dark">Logout</a>
+      </header>
+
+      <section class="rounded-card bg-brand-green-solid text-pure-white p-5 flex flex-col gap-3">
+        <span class="font-label text-label-xs uppercase tracking-wider opacity-85">SDG 12 · Responsible Consumption</span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-headline text-impact-lg tabular-nums">{{ total_weight_kg }} kg</span>
+          <span class="font-body text-body-sm opacity-90">surplus food rescued</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-olive-divider">
+          <div class="flex flex-col">
+            <span class="font-headline text-price-md tabular-nums">{{ total_meals }}</span>
+            <span class="font-label text-label-xs opacity-85">Meals</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-price-md tabular-nums">{{ co2_avoided_kg }} kg</span>
+            <span class="font-label text-label-xs opacity-85">CO₂e saved</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-price-md tabular-nums">{{ total_saved_k }}k</span>
+            <span class="font-label text-label-xs opacity-85">Saved</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <h2 class="font-headline text-section-md text-ink-dark">Recent Orders</h2>
+        {% if orders %}
+          <ul class="flex flex-col gap-2.5">
+            {% for order in orders %}
+              <li>
+                <a href="{{ url_for('buyer.pickup_pass', order_code=order.order_code) }}" class="p-4 rounded-card bg-pure-white border border-border-hairline flex items-center justify-between gap-3 hover:border-brand-green-ink transition-colors">
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="font-headline text-card-title text-ink-dark tabular-nums">#{{ order.order_code }}</span>
+                    <span class="font-body text-label-xs text-muted-ink truncate">{{ order.merchant.business_name }} · +{{ order.total_weight_kg }} kg</span>
+                  </div>
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="font-headline text-price-md text-ink-dark tabular-nums">{{ order.total_price }}k</span>
+                    <span class="px-2 py-0.5 rounded-full font-label text-label-xs {{ 'bg-soft-sage text-soft-sage-ink' if order.status == 'completed' else 'bg-amber-soft text-amber-ink' }}">
+                      {{ order.status|title }}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <p class="font-body text-body-sm text-muted-ink">No orders yet. Rescue your first meal today!</p>
+            <a href="{{ url_for('buyer.explore') }}" class="px-4 py-2 rounded-cta bg-brand-green-solid text-pure-white font-label text-label-sm">Explore Deals</a>
+          </div>
+        {% endif %}
+      </section>
+
+      {% if user.role in ('vendor', 'admin') %}
+        <div class="flex flex-col gap-2">
+          {% if user.role == 'vendor' %}
+            <a href="{{ url_for('vendor.dashboard') }}" class="h-11 rounded-cta bg-pure-white border border-border-hairline font-label text-label-md text-ink-dark inline-flex items-center justify-center hover:bg-soft-sage">Open Vendor Dashboard</a>
+          {% endif %}
+          {% if user.role == 'admin' %}
+            <a href="{{ url_for('admin.verifications') }}" class="h-11 rounded-cta bg-pure-white border border-border-hairline font-label text-label-md text-ink-dark inline-flex items-center justify-center hover:bg-soft-sage">Open Admin Verification</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% with active_tab='profile' %}{% include "partials/buyer_nav.html" %}{% endwith %}
+  </div>
+{% endblock %}
+{% block page_js %}{% endblock %}

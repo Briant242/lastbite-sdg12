@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Merchant Pending Verification — Last Bite{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/merchant-pending-verification.css') }}">
+{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-canvas-offwhite px-6 py-8">
+    <main class="flex-1 flex flex-col items-center justify-center text-center gap-5">
+      <div class="w-16 h-16 rounded-full {{ 'bg-soft-sage text-soft-sage-ink' if merchant and merchant.status == 'approved' else 'bg-amber-soft text-amber-ink' }} inline-flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h1 class="font-headline text-headline-sheet text-ink-dark">
+          {% if merchant and merchant.status == 'approved' %}
+            Store Approved!
+          {% elif merchant and merchant.status == 'rejected' %}
+            Application Needs Review
+          {% else %}
+            Pending Verification
+          {% endif %}
+        </h1>
+        <p class="font-body text-body-md text-muted-ink max-w-xs">
+          {% if merchant %}
+            <strong>{{ merchant.business_name }}</strong> is currently <strong>{{ merchant.status }}</strong>.
+            {% if merchant.status == 'pending' %}Our admin team will review your application shortly.{% endif %}
+          {% else %}
+            Your partner application is under review.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2.5 w-full pt-2">
+        {% if merchant and merchant.status == 'approved' %}
+          <a href="{{ url_for('vendor.dashboard') }}" class="w-full h-12 rounded-cta bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-label text-label-lg inline-flex items-center justify-center">Open Vendor Dashboard</a>
+        {% endif %}
+        <a href="{{ url_for('buyer.explore') }}" class="w-full h-12 rounded-cta bg-pure-white border border-border-hairline text-ink-dark font-label text-label-lg inline-flex items-center justify-center hover:bg-soft-sage">Explore Deals</a>
+        <a href="{{ url_for('auth.sign_in') }}" class="py-2 font-label text-label-sm text-muted-ink hover:text-ink-dark">Back to Sign In</a>
+      </div>
+    </main>
+  </div>
+{% endblock %}
+{% block page_js %}{% endblock %}

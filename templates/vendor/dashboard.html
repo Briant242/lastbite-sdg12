@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Vendor Product Dashboard — Last Bite{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/vendor-product-dashboard.css') }}">
+{% endblock %}
+{% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] bg-pure-white flex flex-col justify-between">
+    <div class="flex-1 flex flex-col">
+      <header class="px-5 pt-5 pb-4 border-b border-divider-hairline flex items-center justify-between gap-3">
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-sans text-nav-title text-ink-charcoal truncate">{{ merchant.business_name }}</h1>
+          <span class="font-sans text-hint-sm text-muted-gray tabular-nums">{{ active_count }} active surplus items</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="{{ url_for('vendor.scanner') }}" class="px-3 py-1.5 rounded-sharp border border-border-hairline bg-surface-field font-sans text-btn-sm text-ink-charcoal hover:bg-hover-subtle">Scan QR</a>
+          <a href="{{ url_for('auth.logout') }}" class="px-2.5 py-1.5 rounded-sharp font-sans text-btn-sm text-muted-gray hover:text-ink-charcoal">Logout</a>
+        </div>
+      </header>
+
+      <main class="px-5 py-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-sans text-section-title text-ink-charcoal">Inventory</h2>
+          <a href="{{ url_for('vendor.add_product') }}" class="px-3.5 py-2 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-btn-sm">+ Add Item</a>
+        </div>
+
+        {% if products %}
+          <ul class="divide-y divide-divider-hairline border-t border-b border-divider-hairline">
+            {% for product in products %}
+              <li class="product-row py-3.5 flex items-center justify-between gap-3" data-product-id="{{ product.id }}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="{{ url_for('static', filename=product.image_url or 'images/buyer-explore-home/image_1.png') }}" alt="{{ product.name }}" class="w-14 h-14 rounded-thumb object-cover shrink-0">
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="font-sans text-row-title text-ink-charcoal truncate">{{ product.name }}</span>
+                    <span class="font-sans text-row-meta text-muted-gray tabular-nums">{{ product.rescue_price }}k (was {{ product.original_price }}k) · {{ product.pickup_start }}–{{ product.pickup_end }}</span>
+                    <div class="flex items-center gap-2 pt-1">
+                      <button type="button" class="stepper-minus w-7 h-7 rounded-sharp border border-border-hairline bg-surface-field hover:bg-hover-subtle inline-flex items-center justify-center">−</button>
+                      <span class="stepper-val font-sans text-label-sm tabular-nums">{{ product.stock_qty }}</span>
+                      <button type="button" class="stepper-plus w-7 h-7 rounded-sharp border border-border-hairline bg-surface-field hover:bg-hover-subtle inline-flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" role="switch" aria-label="Toggle {{ product.name }}" aria-checked="{{ 'true' if product.is_active else 'false' }}" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors">
+                  <span class="toggle-knob inline-block h-4 w-4 rounded-full bg-pure-white transition-transform"></span>
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <p class="font-sans text-row-title text-ink-charcoal">No surplus items listed yet</p>
+            <a href="{{ url_for('vendor.add_product') }}" class="px-4 py-2 rounded-sharp bg-olive-sage text-pure-white font-sans text-btn-sm">Add First Item</a>
+          </div>
+        {% endif %}
+      </main>
+    </div>
+
+    <footer class="px-5 py-3 border-t border-divider-hairline flex items-center justify-between text-hint-sm text-muted-gray">
+      <a href="{{ url_for('buyer.explore') }}" class="hover:text-ink-charcoal">View Buyer App</a>
+      {% if current_user and current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.verifications') }}" class="hover:text-ink-charcoal">Admin Console</a>
+      {% endif %}
+    </footer>
+  </div>
+{% endblock %}
+{% block page_js %}
+  <script>
+    (function () {
+      document.querySelectorAll('.product-row').forEach((row) => {
+        const productId = row.dataset.productId;
+        const minusBtn = row.querySelector('.stepper-minus');
+        const plusBtn = row.querySelector('.stepper-plus');
+        const valEl = row.querySelector('.stepper-val');
+        const toggleBtn = row.querySelector('.toggle-switch');
+
+        async function updateStock(delta) {
+          const res = await fetch(`/vendor/products/${productId}/stock`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ delta }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            valEl.textContent = String(data.stock_qty);
+          }
+        }
+
+        if (minusBtn) minusBtn.addEventListener('click', () => updateStock(-1));
+        if (plusBtn) plusBtn.addEventListener('click', () => updateStock(1));
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', async () => {
+            const res = await fetch(`/vendor/products/${productId}/toggle`, { method: 'POST' });
+            if (res.ok) {
+              const data = await res.json();
+              toggleBtn.setAttribute('aria-checked', String(data.is_active));
+            }
+          });
+        }
+      });
+    })();
+  </script>
+{% endblock %}

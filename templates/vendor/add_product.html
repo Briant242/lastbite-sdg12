@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Add Surplus Product — Last Bite{% endblock %}
+{% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] bg-pure-white flex flex-col justify-between">
+    <header class="px-5 pt-4 pb-3 border-b border-divider-hairline flex items-center justify-between gap-3 bg-pure-white">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="{{ url_for('vendor.dashboard') }}" aria-label="Go back" class="w-9 h-9 -ml-2 rounded-sharp text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center transition-colors shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path>
+          </svg>
+        </a>
+        <h1 class="font-sans text-nav-title text-ink-charcoal">Add Surplus Item</h1>
+      </div>
+      <span class="font-sans text-hint-sm text-muted-gray shrink-0">Step 1 of 1</span>
+    </header>
+
+    <main class="flex-1 px-5 py-5 flex flex-col gap-5">
+      <form id="add-product-form" method="post" action="{{ url_for('vendor.add_product') }}" enctype="multipart/form-data" class="flex flex-col gap-4">
+        <label class="w-full h-28 rounded-sharp border border-dashed border-border-dashed bg-surface-field hover:bg-hover-subtle flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-muted-gray" aria-hidden="true">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+            <circle cx="12" cy="13" r="3"></circle>
+          </svg>
+          <span id="photo-label" class="font-sans text-hint-sm text-muted-gray">Upload food photo (optional)</span>
+          <input type="file" name="photo" accept="image/*" style="display:none" onchange="document.getElementById('photo-label').textContent = this.files[0]?.name || 'Upload food photo (optional)'">
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="product-name" class="font-sans text-field-label text-ink-charcoal">Product Name</label>
+          <input id="product-name" name="name" type="text" required placeholder="Assorted Croissant Box" class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal focus:outline-none focus:border-olive-sage focus:ring-1 focus:ring-olive-sage">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="font-sans text-field-label text-ink-charcoal">Category</span>
+          <input type="hidden" id="category-input" name="category" value="Bakery">
+          <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Food category">
+            {% for cat in ['Bakery', 'Meals', 'Drinks', 'Produce'] %}
+              <button type="button" role="radio" data-category="{{ cat }}" aria-checked="{{ 'true' if loop.first else 'false' }}" class="category-chip h-10 rounded-sharp border font-sans text-chip-label inline-flex items-center justify-center transition-colors">
+                <span>{{ cat }}</span>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5">
+            <label for="original-price" class="font-sans text-field-label text-ink-charcoal">Original Price (k)</label>
+            <input id="original-price" name="original_price" type="number" min="1" value="40" required class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="rescue-price" class="font-sans text-field-label text-ink-charcoal">Rescue Price (k)</label>
+            <input id="rescue-price" name="rescue_price" type="number" min="1" value="18" required class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5">
+            <label for="stock-qty" class="font-sans text-field-label text-ink-charcoal">Stock Quantity</label>
+            <input id="stock-qty" name="stock_qty" type="number" min="1" value="3" required class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="box-weight" class="font-sans text-field-label text-ink-charcoal">Weight per Box (kg)</label>
+            <input id="box-weight" name="weight_kg" type="number" step="0.05" min="0.1" value="0.45" required class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="start-time" class="font-sans text-hint-sm text-muted-gray">Pickup Start</label>
+            <input id="start-time" name="pickup_start" type="text" value="20:00" class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="end-time" class="font-sans text-hint-sm text-muted-gray">Pickup End</label>
+            <input id="end-time" name="pickup_end" type="text" value="21:30" class="w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal tabular-nums">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-12 mt-2 px-5 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-cta-label inline-flex items-center justify-center transition-colors">
+          Publish Surplus Item
+        </button>
+      </form>
+    </main>
+  </div>
+{% endblock %}
+{% block page_js %}
+  <script>
+    (function () {
+      const chips = document.querySelectorAll('.category-chip');
+      const hidden = document.getElementById('category-input');
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          chips.forEach((c) => c.setAttribute('aria-checked', 'false'));
+          chip.setAttribute('aria-checked', 'true');
+          if (hidden) hidden.value = chip.dataset.category || 'Bakery';
+        });
+      });
+    })();
+  </script>
+{% endblock %}

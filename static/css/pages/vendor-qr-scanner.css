@@ -1,0 +1,7 @@
+/* Page-specific styles: Vendor QR Scanner & Cash Verification */
+
+:root {
+  --radius-sheet: 20px;
+  --text-total-price-font-size: 22px;
+  --text-total-price-line-height: 26px;
+}

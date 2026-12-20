@@ -1,0 +1,9 @@
+/* Page-specific styles: Nearby Map Discovery */
+
+:root {
+  --text-card-title-font-size: 15px;
+  --text-card-title-line-height: 20px;
+  --text-card-title-letter-spacing: -0.2px;
+  --text-card-title-font-weight: 600;
+  --text-price-strike-font-weight: 400;
+}

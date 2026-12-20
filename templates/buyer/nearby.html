@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Nearby Map Discovery — Last Bite{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/nearby-map-discovery.css') }}">
+{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-map-ground">
+    <div class="relative flex-1 flex flex-col">
+      <header class="relative z-20 px-5 pt-5 pb-3 flex items-center justify-between gap-3">
+        <a href="{{ url_for('buyer.explore') }}" aria-label="Back to Explore" class="w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </a>
+        <h1 class="font-headline text-location-lg text-ink-dark">Nearby Stores</h1>
+        <span class="px-2.5 py-1 rounded-full bg-pure-white border border-border-hairline font-label text-label-xs text-muted-ink tabular-nums">{{ merchants|length }}</span>
+      </header>
+
+      <div class="relative mx-5 h-[280px] rounded-card overflow-hidden bg-input-sage border border-border-hairline">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 280" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" aria-hidden="true">
+          <rect x="20" y="24" width="90" height="58" rx="12" fill="#DCE7D7"></rect>
+          <rect x="220" y="150" width="96" height="68" rx="12" fill="#DCE7D7"></rect>
+          <path d="M0 95 L342 62" stroke="#E2E8DF" stroke-width="10"></path>
+          <path d="M0 195 L342 172" stroke="#E2E8DF" stroke-width="12"></path>
+          <path d="M110 0 L138 280" stroke="#E2E8DF" stroke-width="9"></path>
+          <path d="M240 0 L218 280" stroke="#E2E8DF" stroke-width="8"></path>
+        </svg>
+
+        {% for m in merchants %}
+          {% set positions = ['top-12 left-12', 'top-24 right-14', 'bottom-12 left-44'] %}
+          <span class="absolute {{ positions[loop.index0 % 3] }} px-2.5 py-1 rounded-full {{ 'bg-brand-green-solid text-pure-white' if loop.first else 'bg-pure-white text-ink-dark border border-border-hairline' }} font-label text-label-xs tabular-nums">
+            {{ m.business_name.split(' ')[0] }} · {{ m.distance_km }}km
+          </span>
+        {% endfor %}
+      </div>
+
+      <section class="flex-1 px-5 pt-5 pb-6 flex flex-col gap-3">
+        <h2 class="font-headline text-section-md text-ink-dark">Approved Partners</h2>
+        {% for merchant in merchants %}
+          {% set first_prod = merchant.products | selectattr('is_active') | list | first %}
+          <div class="p-4 rounded-card bg-pure-white border border-border-hairline flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 class="font-headline text-card-title text-ink-dark truncate">{{ merchant.business_name }}</h3>
+              <p class="font-body text-body-sm text-muted-ink truncate">{{ merchant.address }}</p>
+              <span class="font-label text-label-xs text-brand-green-ink">{{ merchant.food_category }} · {{ merchant.distance_km }} km away</span>
+            </div>
+            {% if first_prod %}
+              <a href="{{ url_for('buyer.food_detail', product_id=first_prod.id) }}" class="px-3.5 py-2 rounded-btn-sm bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-label text-label-xs shrink-0">View</a>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p class="font-body text-body-sm text-muted-ink">No approved partner stores yet.</p>
+          </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    {% with active_tab='nearby' %}{% include "partials/buyer_nav.html" %}{% endwith %}
+  </div>
+{% endblock %}
+{% block page_js %}{% endblock %}

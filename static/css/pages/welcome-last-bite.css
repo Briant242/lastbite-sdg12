@@ -1,0 +1,22 @@
+/* Page-specific styles: Welcome - Last Bite */
+
+:root {
+  --color-border-subtle: #E5E7EB;
+  --text-label-lg-font-weight: 600;
+  --text-label-sm-font-size: 13px;
+  --text-label-sm-line-height: 18px;
+  --text-label-sm-font-weight: 400;
+}
+
+.food-pattern-layer {
+  opacity: 0.08;
+}
+.plate-crop {
+  transform: scale(1.38);
+}
+.vendor-link-soft {
+  color: #F4F9F2;
+}
+.vendor-link-soft:hover {
+  color: #FFFFFF;
+}

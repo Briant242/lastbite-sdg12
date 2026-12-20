@@ -1,0 +1,9 @@
+/* Page-specific styles: Buyer - Reservation Summary */
+
+:root {
+  --space-gutter-lg: 20px;
+  --space-page-x: 20px;
+  --text-body-md-line-height: 20px;
+  --text-body-md-font-weight: 500;
+  --text-price-md-font-size: 14px;
+}

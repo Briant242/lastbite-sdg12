@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Sign Up - Last Bite{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/sign-up-last-bite.css') }}">
+{% endblock %}
+{% block body_class %}bg-brand-green text-ink-dark font-body antialiased{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col bg-brand-green">
+    <header class="relative h-[280px] bg-brand-green overflow-hidden shrink-0">
+      <img src="{{ url_for('static', filename='images/sign-up-last-bite/image_1.png') }}" alt="Brown paper grocery bag filled with fresh produce" class="absolute inset-0 w-full h-full object-cover object-bottom">
+      <div class="relative z-30 px-page-x pt-6 flex items-center">
+        <a href="{{ url_for('auth.welcome') }}" aria-label="Go back" class="w-10 h-10 -ml-2 rounded-cta inline-flex items-center justify-center text-pure-white hover:bg-brand-green-btn transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pure-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="relative z-10 -mt-6 flex-1 bg-pure-white rounded-t-sheet px-page-x pt-7 pb-6 flex flex-col justify-between gap-4">
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-headline text-headline-sheet text-ink-dark">Sign Up</h1>
+          <p class="font-body text-body-md text-muted-ink">Create an account to rescue surplus meals</p>
+        </div>
+
+        <form class="flex flex-col gap-4" method="post" action="{{ url_for('auth.sign_up') }}">
+          <div class="flex flex-col gap-1.5">
+            <label for="signup-email" class="font-label text-label-md text-ink-dark">Email Address</label>
+            <div class="flex items-center gap-3 px-3.5 h-12 rounded-cta bg-input-fill border border-border-sage focus-within:border-brand-green-ink transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-muted-ink shrink-0" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <input id="signup-email" name="email" type="email" required value="{{ email or '' }}" autocomplete="email" placeholder="you@example.com" class="w-full p-0 bg-transparent border-0 text-body-md text-ink-dark placeholder:text-muted-ink focus:ring-0">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="signup-password" class="font-label text-label-md text-ink-dark">Password</label>
+            <div class="flex items-center gap-3 px-3.5 h-12 rounded-cta bg-input-fill border border-border-sage focus-within:border-brand-green-ink transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-muted-ink shrink-0" aria-hidden="true">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input id="signup-password" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="Create a password (min. 6 chars)" class="w-full p-0 bg-transparent border-0 text-body-md text-ink-dark placeholder:text-muted-ink focus:ring-0">
+              <button id="toggle-password" type="button" aria-label="Toggle password visibility" class="text-muted-ink hover:text-ink-dark p-1 inline-flex items-center justify-center shrink-0 rounded-badge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green-ink">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                  <line x1="2" x2="22" y1="2" y2="22"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full h-12 mt-1 px-6 rounded-cta bg-brand-green-btn hover:bg-brand-green-hover text-pure-white font-label text-label-lg inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green-ink focus-visible:ring-offset-2 focus-visible:ring-offset-pure-white">
+            <span>Create Account</span>
+          </button>
+        </form>
+      </div>
+
+      <footer class="pt-1 flex flex-col items-center text-center gap-1.5">
+        <p class="font-label text-label-sm text-muted-ink">
+          Already have an account?
+          <a href="{{ url_for('auth.sign_in') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Sign in</a>
+        </p>
+        <p class="font-label text-label-xs text-muted-ink">
+          Are you a food vendor?
+          <a href="{{ url_for('vendor.register') }}" class="text-ink-dark underline underline-offset-4 hover:text-brand-green-ink">Partner Portal</a>
+        </p>
+      </footer>
+    </main>
+  </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/pages/sign-up-last-bite.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Last Bite{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/buyer-food-detail.css') }}">
+{% endblock %}
+{% block body_class %}bg-pure-white text-ink-dark font-body antialiased{% endblock %}
+{% block content %}
+  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-pure-white">
+    <div class="flex-1 flex flex-col">
+      <div class="relative h-[280px] bg-cat-sage overflow-hidden">
+        <img src="{{ url_for('static', filename=product.image_url or 'images/buyer-food-detail/image_1.png') }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+        <a href="{{ url_for('buyer.explore') }}" aria-label="Back to Explore" class="absolute top-4 left-4 w-10 h-10 rounded-full bg-pure-white text-ink-dark inline-flex items-center justify-center border border-border-hairline hover:bg-soft-sage">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </a>
+        <span class="absolute bottom-3 left-4 px-3 py-1 rounded-full bg-soft-sage text-soft-sage-ink font-label text-label-xs">
+          Save {{ product.discount_percent }}%
+        </span>
+      </div>
+
+      <main class="px-5 pt-6 pb-6 flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-xs uppercase tracking-wider text-brand-green-ink">{{ product.category }} · {{ product.merchant.business_name }}</span>
+          <h1 class="font-headline text-headline-sheet text-ink-dark">{{ product.name }}</h1>
+          <p class="font-body text-body-md text-muted-ink">
+            {{ product.description or 'Quality surplus meal prepared fresh today and ready for pickup before closing time.' }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-card-sm bg-cat-sage flex flex-col gap-0.5">
+            <span class="font-label text-label-xs text-muted-ink">Pickup</span>
+            <span class="font-headline text-label-sm text-ink-dark tabular-nums">{{ product.pickup_start }}–{{ product.pickup_end }}</span>
+          </div>
+          <div class="p-3 rounded-card-sm bg-cat-sage flex flex-col gap-0.5">
+            <span class="font-label text-label-xs text-muted-ink">Weight</span>
+            <span class="font-headline text-label-sm text-ink-dark tabular-nums">{{ product.weight_kg }} kg</span>
+          </div>
+          <div class="p-3 rounded-card-sm bg-cat-sage flex flex-col gap-0.5">
+            <span class="font-label text-label-xs text-muted-ink">Stock</span>
+            <span class="font-headline text-label-sm text-ink-dark tabular-nums">{{ product.stock_qty }} left</span>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-card-sm border border-border-hairline flex flex-col gap-1">
+          <span class="font-headline text-card-title text-ink-dark">{{ product.merchant.business_name }}</span>
+          <span class="font-body text-body-sm text-muted-ink">{{ product.merchant.address }} · {{ product.merchant.distance_km }} km away</span>
+        </div>
+
+        <form method="post" action="{{ url_for('buyer.cart_add', product_id=product.id) }}" class="flex flex-col gap-4 pt-2">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-ink-dark">Quantity</span>
+            <div class="inline-flex items-center gap-3 border border-border-hairline rounded-full px-2 py-1">
+              <button type="button" id="qty-minus" aria-label="Decrease quantity" class="w-8 h-8 rounded-full bg-surface-subtle hover:bg-soft-sage inline-flex items-center justify-center font-headline">−</button>
+              <span id="qty-value" class="font-headline text-label-lg tabular-nums">1</span>
+              <input id="qty-input" type="hidden" name="quantity" value="1">
+              <button type="button" id="qty-plus" aria-label="Increase quantity" class="w-8 h-8 rounded-full bg-surface-subtle hover:bg-soft-sage inline-flex items-center justify-center font-headline">+</button>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between border-t border-border-hairline pt-4">
+            <div class="flex items-baseline gap-2">
+              <span id="editorial-price" data-unit-sale="{{ product.rescue_price }}" data-unit-orig="{{ product.original_price }}" data-max-qty="{{ product.stock_qty }}" class="font-headline text-price-xl text-brand-green-ink tabular-nums">{{ product.rescue_price }}k</span>
+              <span id="editorial-strike" class="font-body text-body-md text-muted-ink line-through tabular-nums">{{ product.original_price }}k</span>
+            </div>
+            <button type="submit" class="px-6 h-12 rounded-cta bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-label text-label-lg inline-flex items-center justify-center transition-colors">
+              Reserve Now
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+{% endblock %}
+{% block page_js %}
+  <script>
+    (function () {
+      const priceEl = document.getElementById('editorial-price');
+      if (!priceEl) return;
+      let qty = 1;
+      const maxQty = parseInt(priceEl.dataset.maxQty || '1', 10);
+      const unitSale = parseInt(priceEl.dataset.unitSale || '0', 10);
+      const unitOrig = parseInt(priceEl.dataset.unitOrig || '0', 10);
+      const minusBtn = document.getElementById('qty-minus');
+      const plusBtn = document.getElementById('qty-plus');
+      const qtyEl = document.getElementById('qty-value');
+      const qtyInput = document.getElementById('qty-input');
+      const strikeEl = document.getElementById('editorial-strike');
+      function render() {
+        qtyEl.textContent = String(qty);
+        qtyInput.value = String(qty);
+        priceEl.textContent = (qty * unitSale) + 'k';
+        strikeEl.textContent = (qty * unitOrig) + 'k';
+      }
+      minusBtn.addEventListener('click', () => { if (qty > 1) { qty -= 1; render(); } });
+      plusBtn.addEventListener('click', () => { if (qty < maxQty) { qty += 1; render(); } });
+    })();
+  </script>
+{% endblock %}
