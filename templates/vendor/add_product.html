@@ -57,10 +57,11 @@
         </div>
       </div>
     </main>
-    <footer class="sticky bottom-0 px-5 py-4 bg-pure-white border-t border-divider-hairline">
+    <footer class="px-5 py-4 bg-pure-white border-t border-divider-hairline">
       <button type="submit" class="btn-olive">Terbitkan Produk</button>
     </footer>
   </form>
+  {% with active_tab = 'add' %}{% include 'partials/role_nav.html' %}{% endwith %}
 </div>
 <script>
 (function () {

@@ -13,7 +13,7 @@ def load_current_user():
 
 
 def _to_sign_in():
-    flash("Please sign in to continue.", "info")
+    flash("Silakan masuk terlebih dahulu untuk melanjutkan.", "info")
     return redirect(url_for("auth.sign_in", next=request.full_path.rstrip("?")))
 
 

@@ -83,6 +83,7 @@
       <button type="submit" class="btn-ghost gap-2">{{ icon('logout', 'w-4 h-4') }}Keluar</button>
     </form>
   </main>
+  {% with active_tab = ('profile' if current_user.role == 'buyer' else 'account') %}{% include 'partials/buyer_nav.html' %}{% endwith %}
 </div>
 <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
 {% endblock %}

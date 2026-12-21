@@ -4,28 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="view-transition" content="same-origin">
   <meta name="theme-color" content="#F7F8F7">
   <title>{% block title %}Last Bite{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <style>
+    /* Product image morph (card circle -> hero photo): crop the content, never stretch it. */
+    ::view-transition-group(*.vt-product) { animation-duration: 440ms; overflow: clip; border-radius: 28px; }
+    ::view-transition-old(*.vt-product), ::view-transition-new(*.vt-product) { height: 100%; width: 100%; object-fit: cover; }
+    @media (prefers-reduced-motion: reduce) { ::view-transition-group(*.vt-product) { animation: none !important; } }
+  </style>
 </head>
 <body class="{% block body_class %}bg-canvas-offwhite text-ink-dark font-body antialiased{% endblock %}">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       <div class="fixed top-3 inset-x-0 z-50 px-4 flex flex-col items-center gap-2 pointer-events-none" role="status" aria-live="polite">
         {% for category, message in messages %}
-          <div class="pointer-events-auto w-full max-w-md flex items-start gap-3 rounded-card-sm border px-4 py-3 font-body text-body-sm shadow-sm
+          <div data-toast class="toast pointer-events-auto w-full max-w-md flex items-start gap-3 rounded-card-sm border px-4 py-3 font-body text-body-sm shadow-sm
             {{ 'bg-red-50 border-red-200 text-red-800' if category in ('error','danger') else ('bg-soft-sage border-brand-green/30 text-soft-sage-ink' if category == 'success' else 'bg-pure-white border-border-hairline text-ink-dark') }}">
             <span class="flex-1">{{ message }}</span>
-            <button type="button" aria-label="Tutup" class="shrink-0 leading-none text-lg opacity-60 hover:opacity-100" onclick="this.closest('div').remove()">×</button>
+            <button type="button" aria-label="Tutup" class="shrink-0 leading-none text-lg opacity-60 hover:opacity-100" data-toast-close>×</button>
           </div>
         {% endfor %}
       </div>
     {% endif %}
   {% endwith %}
   {% block content %}{% endblock %}
+  {% block guest_gate %}{% if not current_user %}{% include 'partials/guest_sheet.html' %}{% endif %}{% endblock %}
+  <script>
+  (function(){
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function dismiss(t){
+      if(!t||t.dataset.leaving)return;
+      if(reduce){t.remove();return;}
+      t.dataset.leaving='true';
+      t.addEventListener('animationend',function(){t.remove();},{once:true});
+      setTimeout(function(){t.remove();},400);
+    }
+    document.querySelectorAll('[data-toast]').forEach(function(t){
+      var timer=setTimeout(function(){dismiss(t);},4000);
+      t.addEventListener('pointerenter',function(){clearTimeout(timer);});
+      t.addEventListener('pointerleave',function(){timer=setTimeout(function(){dismiss(t);},1500);});
+      var c=t.querySelector('[data-toast-close]');
+      if(c)c.addEventListener('click',function(){clearTimeout(timer);dismiss(t);});
+    });
+  })();
+  </script>
   {% block page_js %}{% endblock %}
 </body>
 </html>

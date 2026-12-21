@@ -5,19 +5,18 @@
 {% block back_url %}{{ url_for('auth.sign_in') }}{% endblock %}
 {% block form_body %}
   <div class="flex flex-col gap-1">
-    <span class="inline-flex self-start items-center px-2.5 py-1 rounded-full bg-soft-sage text-soft-sage-ink font-label text-label-xs">Portal Mitra</span>
     <h1 class="font-headline text-headline-sheet text-ink-dark">Jual surplus, kurangi limbah</h1>
     <p class="font-body text-body-md text-muted-ink">Pilih salah satu untuk melanjutkan.</p>
   </div>
 
   <div class="flex flex-col gap-3">
     <a href="{{ url_for('vendor.register') }}" class="group rounded-card border border-border-hairline bg-pure-white hover:border-brand-green-ink p-4 flex items-center gap-4 transition-colors">
-      <span class="w-11 h-11 rounded-full bg-soft-sage text-brand-green-ink inline-flex items-center justify-center shrink-0">{{ icon('store', 'w-5 h-5') }}</span>
+      <span class="text-brand-green-ink inline-flex shrink-0">{{ icon('store', 'w-6 h-6') }}</span>
       <span class="flex-1 flex flex-col"><span class="font-headline text-card-title text-ink-dark">Daftar sebagai mitra</span><span class="font-body text-body-sm text-muted-ink">Belum punya toko di Last Bite? Buat akun dan ajukan tokomu.</span></span>
       <span class="text-muted-ink group-hover:text-brand-green-ink rotate-180">{{ icon('back', 'w-4 h-4', '2') }}</span>
     </a>
     <a href="{{ url_for('auth.sign_in', **{'as': 'partner'}) }}" class="group rounded-card border border-border-hairline bg-pure-white hover:border-brand-green-ink p-4 flex items-center gap-4 transition-colors">
-      <span class="w-11 h-11 rounded-full bg-soft-sage text-brand-green-ink inline-flex items-center justify-center shrink-0">{{ icon('lock', 'w-5 h-5') }}</span>
+      <span class="text-brand-green-ink inline-flex shrink-0">{{ icon('lock', 'w-6 h-6') }}</span>
       <span class="flex-1 flex flex-col"><span class="font-headline text-card-title text-ink-dark">Masuk sebagai mitra</span><span class="font-body text-body-sm text-muted-ink">Sudah mendaftar? Cek status pengajuan atau buka dashboard tokomu.</span></span>
       <span class="text-muted-ink group-hover:text-brand-green-ink rotate-180">{{ icon('back', 'w-4 h-4', '2') }}</span>
     </a>

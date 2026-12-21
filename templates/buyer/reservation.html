@@ -58,9 +58,9 @@
         <div class="flex items-center justify-between gap-3"><span class="font-body text-body-sm text-muted-ink">Total hemat</span><span class="font-label text-label-md text-brand-green-ink tabular-nums">{{ total_saved|rp }}</span></div>
         <div class="flex items-baseline justify-between gap-3 pt-1"><span class="font-label text-body-md text-ink-dark">Total bayar di toko</span><span class="font-headline text-total-lg text-ink-dark tabular-nums whitespace-nowrap">{{ total_price|rp }}</span></div>
       </section>
-      <form method="post" action="{{ url_for('buyer.create_order') }}">
+      <form method="post" action="{{ url_for('buyer.create_order') }}" {% if not current_user %}data-guest-gate data-next="{{ url_for('buyer.reservation') }}"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="w-full h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center justify-center transition-colors tabular-nums">Buat QR Pass — {{ total_price|rp }}</button>
+        <button type="submit" class="press w-full h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center justify-center tabular-nums">Buat QR Pass — {{ total_price|rp }}</button>
       </form>
     </footer>
   </div>

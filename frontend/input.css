@@ -36,3 +36,86 @@
 }
 
 summary::-webkit-details-marker { display: none; }
+
+/* ───────────────────────── Motion system (gaya Apple) ─────────────────────────
+   Semua animasi memakai transform / opacity / clip-path (GPU-composited),
+   tidak pernah width/height/top/left. Durasi: 180–240ms micro, 280–450ms layout/morph. */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-micro: 200ms;
+  --dur-layout: 380ms;
+  --dur-morph: 440ms;
+}
+
+/* Cross-document View Transitions (Chrome/Edge 126+, Safari 18.2+). Browser lain: navigasi biasa. */
+@view-transition { navigation: auto; }
+
+/* Elemen bernama: sheet halaman, nav (diam di tempat), pil aktif (bergeser), gambar produk (morph). */
+.vt-nav { view-transition-name: buyer-nav; }
+.vt-pill { view-transition-name: nav-active-pill; }
+.vt-product { view-transition-class: vt-product; } /* view-transition-name per produk diset inline: product-img-{id} */
+
+::view-transition-group(root) { animation-duration: var(--dur-layout); animation-timing-function: var(--ease-spring); }
+::view-transition-old(root) { animation: vt-out 200ms var(--ease-snappy) both; }
+::view-transition-new(root) { animation: vt-in var(--dur-layout) var(--ease-spring) both; }
+::view-transition-group(nav-active-pill) { animation-duration: var(--dur-layout); animation-timing-function: var(--ease-spring); }
+::view-transition-group(buyer-nav) { animation-duration: 1ms; }
+/* Gambar produk (card → hero): rules ada di <style> inline base.html, karena minifier Tailwind membuang `*` dari `*.vt-product`. */
+::view-transition-group(*) { animation-timing-function: var(--ease-spring); }
+
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px) scale(0.992); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+
+/* Fallback masuk halaman untuk browser tanpa cross-document VT. */
+@supports not (view-transition-name: none) {
+  .shell, .shell-narrow, .page-enter { animation: vt-in var(--dur-layout) var(--ease-spring) both; }
+}
+
+/* Micro-interaction tekan. Pakai properti `scale` (terpisah dari `transform`) agar tidak bentrok dengan translate Tailwind. */
+.press, .btn, .btn-olive, .btn-ghost, .btn-reject {
+  transition-property: scale, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-snappy);
+  -webkit-tap-highlight-color: transparent;
+}
+.press:active, .btn:active, .btn-olive:active, .btn-ghost:active, .btn-reject:active { scale: 0.96; transition-duration: 120ms; }
+.press-card { transition: scale var(--dur-micro) var(--ease-snappy), border-color var(--dur-micro) var(--ease-snappy); -webkit-tap-highlight-color: transparent; }
+.press-card:active { scale: 0.975; transition-duration: 120ms; }
+
+/* Kolom pencarian: expand/fade via grid-template-rows (tanpa animasi height langsung). */
+.collapse-y { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-8px); visibility: hidden;
+  transition: grid-template-rows var(--dur-layout) var(--ease-spring), opacity var(--dur-micro) var(--ease-snappy), transform var(--dur-layout) var(--ease-spring), visibility 0s linear var(--dur-layout); }
+.collapse-y > div { min-height: 0; overflow: hidden; }
+.collapse-y[data-open='true'] { grid-template-rows: 1fr; opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+
+/* Toast flash: spring slide-down + fade, keluar halus. */
+.toast { animation: toast-in 460ms var(--ease-spring) both; }
+.toast[data-leaving='true'] { animation: toast-out 260ms var(--ease-snappy) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-18px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-12px) scale(0.97); } }
+
+/* Strip Tamu: collapse halus saat ditutup. */
+.guest-strip { transition: grid-template-rows var(--dur-layout) var(--ease-spring), opacity var(--dur-micro) var(--ease-snappy); }
+.guest-strip[hidden] { display: none; }
+.guest-strip[data-closed='true'] { grid-template-rows: 0fr; opacity: 0; }
+
+/* Bottom sheet / modal iOS (<dialog>). Mobile: naik dari bawah. md+: kartu di tengah. */
+.sheet { margin: auto 0 0; padding: 0; width: 100%; max-width: 100%; border: 0; background: transparent; color: inherit; overflow: visible; }
+.sheet::backdrop { background: rgb(17 24 17 / 0.32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity 260ms var(--ease-snappy); }
+.sheet[data-open='true']::backdrop { opacity: 1; }
+.sheet-panel { opacity: 0; transform: translateY(100%); transition: transform var(--dur-morph) var(--ease-spring), opacity 220ms var(--ease-snappy); will-change: transform; }
+.sheet[data-open='true'] .sheet-panel { opacity: 1; transform: none; }
+@media (min-width: 768px) {
+  .sheet { margin: auto; width: 420px; }
+  .sheet-panel { transform: translateY(16px) scale(0.94); }
+}
+
+/* Hormati preferensi kurangi gerak. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .press, .press-card, .btn, .btn-olive, .btn-ghost, .btn-reject, .collapse-y, .guest-strip, .sheet-panel, .sheet::backdrop { transition-duration: 1ms !important; transition-delay: 0s !important; }
+  .press:active, .press-card:active, .btn:active, .btn-olive:active, .btn-ghost:active, .btn-reject:active { scale: 1; }
+  .toast, .toast[data-leaving='true'], .page-enter { animation-duration: 1ms !important; }
+  .sheet-panel { transform: none; }
+}

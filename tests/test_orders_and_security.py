@@ -206,8 +206,8 @@ def test_upload_is_resized_to_webp_and_served_with_cache(world, client):
     assert r.status_code == 302
     p = Product.query.filter_by(name="Foto").one()
     img = Image.open(io.BytesIO(p.image_data))
-    assert img.format == "WEBP" and max(img.size) <= 800
-    assert len(p.image_data) < raw_size / 5
+    assert img.format == "WEBP" and max(img.size) <= 1280
+    assert len(p.image_data) < raw_size / 3
     res = va.get(f"/media/product/{p.id}/{p.image_hash}.webp")
     assert res.status_code == 200 and res.mimetype == "image/webp"
     assert "immutable" in res.headers["Cache-Control"]

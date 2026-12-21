@@ -4,8 +4,8 @@ import io
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_SIDE = 800          # px, sisi terpanjang
-WEBP_QUALITY = 78
+MAX_SIDE = 1280         # px, sisi terpanjang
+WEBP_QUALITY = 88
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 Image.MAX_IMAGE_PIXELS = 40_000_000  # tolak decompression bomb
 
@@ -36,7 +36,7 @@ def process_upload(file_storage) -> tuple[bytes, str]:
         img = bg
     else:
         img = img.convert("RGB")
-    img.thumbnail((MAX_SIDE, MAX_SIDE))
+    img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
 
     buf = io.BytesIO()
     img.save(buf, "WEBP", quality=WEBP_QUALITY, method=6)

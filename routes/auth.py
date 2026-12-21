@@ -34,6 +34,7 @@ def sign_up():
     if g.current_user is not None:
         return _redirect_for_role(g.current_user)
 
+    next_url = safe_next_url(request.args.get("next") or request.form.get("next") or "")
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -44,7 +45,7 @@ def sign_up():
             error = "Email ini sudah terdaftar. Silakan masuk."
         if error:
             flash(error, "error")
-            return render_template("auth/sign_up.html", email=email, name=request.form.get("name", ""), error=error), 400
+            return render_template("auth/sign_up.html", email=email, name=request.form.get("name", ""), error=error, next_url=next_url), 400
 
         user = User(name=name, email=email, role="buyer")
         user.set_password(password)
@@ -53,9 +54,9 @@ def sign_up():
 
         _login(user)
         flash("Account created! Welcome to Last Bite.", "success")
-        return redirect(url_for("buyer.explore"))
+        return redirect(next_url or url_for("buyer.explore"))
 
-    return render_template("auth/sign_up.html")
+    return render_template("auth/sign_up.html", next_url=next_url)
 
 
 @auth_bp.route("/partner")

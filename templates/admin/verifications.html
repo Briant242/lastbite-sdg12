@@ -63,5 +63,6 @@
     <p class="md:col-span-2 text-center font-sans text-detail-row text-muted-gray py-12">Tidak ada pengajuan di tab ini.</p>
     {% endfor %}
   </main>
+  {% with active_tab = 'verify' %}{% include 'partials/role_nav.html' %}{% endwith %}
 </div>
 {% endblock %}

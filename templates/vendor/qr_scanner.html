@@ -100,6 +100,7 @@
         {% endif %}
       {% endif %}
     </main>
+    {% with active_tab = 'scan' %}{% include 'partials/role_nav.html' %}{% endwith %}
   </div>
 {% endblock %}
 {% block page_js %}

@@ -1,14 +1,21 @@
 {% from 'partials/icons.html' import icon %}
-{# Stitch pill navigation: active tab = green pill with label, others = circular icon buttons. #}
-<nav aria-label="Navigasi utama" class="sticky bottom-0 z-30 mt-auto">
+{% if current_user and current_user.role in ('admin', 'vendor') %}{% include 'partials/role_nav.html' %}{% else %}
+{# Stitch pill navigation: active tab = green pill with label, others = circular icon buttons.
+   Tamu: tab Pass & Profil diberi titik kecil + membuka bottom sheet (bukan redirect). #}
+<nav aria-label="Navigasi utama" class="vt-nav sticky bottom-0 z-30 mt-auto">
   <div class="bg-pure-white border-t border-border-hairline px-page-x py-3 flex items-center justify-between gap-2 lg:max-w-md lg:mx-auto lg:mb-4 lg:rounded-full lg:border lg:shadow-sm lg:px-4 lg:py-2">
-    {% set tabs = [('explore','Explore','home',url_for('buyer.explore')),('nearby','Nearby','map',url_for('buyer.nearby')),('orders','Pass','qr',url_for('buyer.latest_pass')),('profile','Profil','user',url_for('buyer.impact_profile'))] %}
-    {% for key, label, ic, href in tabs %}
+    {% set tabs = [('explore','Explore','home',url_for('buyer.explore'),false),('nearby','Nearby','map',url_for('buyer.nearby'),false),('orders','Pass','qr',url_for('buyer.latest_pass'),true),('profile','Profil','user',url_for('buyer.impact_profile'),true)] %}
+    {% for key, label, ic, href, needs_login in tabs %}
+      {% set gate = needs_login and not current_user %}
       {% if active_tab == key %}
-        <a href="{{ href }}" aria-current="page" class="h-10 px-4 rounded-full bg-brand-green-solid text-pure-white inline-flex items-center gap-2 font-label text-label-md">{{ icon(ic, 'w-[18px] h-[18px]', '1.75') }}<span>{{ label }}</span></a>
+        <a href="{{ href }}" aria-current="page" class="vt-pill press h-10 px-4 rounded-full bg-brand-green-solid text-pure-white inline-flex items-center gap-2 font-label text-label-md">{{ icon(ic, 'w-[18px] h-[18px]', '1.75') }}<span>{{ label }}</span></a>
       {% else %}
-        <a href="{{ href }}" aria-label="{{ label }}" class="w-10 h-10 rounded-full bg-icon-circle-bg border border-border-subtle text-muted-ink hover:text-ink-dark inline-flex items-center justify-center transition-colors">{{ icon(ic, 'w-[18px] h-[18px]') }}</a>
+        <a href="{{ href }}" aria-label="{{ label }}{{ ' (perlu masuk)' if gate }}" {% if gate %}data-guest-gate data-next="{{ href }}"{% endif %} class="press relative w-10 h-10 rounded-full bg-icon-circle-bg border border-border-subtle text-muted-ink hover:text-ink-dark inline-flex items-center justify-center">
+          {{ icon(ic, 'w-[18px] h-[18px]') }}
+          {% if gate %}<span class="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-pure-white" aria-hidden="true"></span>{% endif %}
+        </a>
       {% endif %}
     {% endfor %}
   </div>
 </nav>
+{% endif %}

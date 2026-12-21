@@ -196,3 +196,36 @@ def test_admin_cannot_self_delete_or_deactivate(world, client):
 def test_settings_pages_render_for_every_role(world, client):
     for e in ("b1@t.id", "va@t.id", "vc@t.id", "admin@t.id"):
         assert client().login(e).get("/account").status_code == 200
+
+
+def test_guest_ui_and_login_message(app):
+    c = app.test_client()
+    html = c.get("/explore").get_data(as_text=True)
+    assert "Tamu" in html and 'id="guest-sheet"' in html and "data-guest-gate" in html
+    assert "product-img-" in html and "nav-active-pill" not in html or "vt-pill" in html
+    r = c.get("/orders/latest-pass", follow_redirects=True)
+    assert "Silakan masuk terlebih dahulu untuk melanjutkan." in r.get_data(as_text=True)
+    up = c.get("/auth/sign-up?next=/reservation").get_data(as_text=True)
+    assert 'name="next" value="/reservation"' in up
+
+
+def test_role_specific_menus(client):
+    admin = make_user("adm2@t.id", "admin")
+    owner = make_user("own2@t.id", "vendor")
+    make_merchant(owner=owner, status="approved")
+    make_user("buy2@t.id", "buyer")
+    db.session.commit()
+    a = client(); a.login("adm2@t.id")
+    for path in ("/admin/verifications", "/explore", "/account"):
+        html = a.get(path).get_data(as_text=True)
+        assert 'aria-label="Menu admin"' in html and "/admin/verifications" in html
+        assert "/vendor/products/new" not in html and 'aria-label="Nearby"' not in html
+    v = client(); v.login("own2@t.id")
+    for path in ("/vendor/dashboard", "/vendor/products/new", "/vendor/scanner", "/explore", "/account"):
+        html = v.get(path).get_data(as_text=True)
+        assert 'aria-label="Menu mitra"' in html and "/vendor/products/new" in html and "/vendor/scanner" in html
+        assert "/admin/verifications" not in html
+    b = client(); b.login("buy2@t.id")
+    html = b.get("/explore").get_data(as_text=True)
+    assert 'aria-label="Navigasi utama"' in html and "/vendor/products/new" not in html and "/admin/verifications" not in html
+    assert b.get("/admin/verifications").status_code in (302, 403)

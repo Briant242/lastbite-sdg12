@@ -9,7 +9,8 @@
 
   {% if error %}<div role="alert" class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">{{ error }}</div>{% endif %}
 
-  <form class="flex flex-col gap-4" method="post" action="{{ url_for('auth.sign_up') }}" novalidate>
+  <form class="flex flex-col gap-4" method="post" action="{{ url_for('auth.sign_up', next=next_url or '') }}" novalidate>
+    <input type="hidden" name="next" value="{{ next_url or '' }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ field('signup-name', 'name', 'Nama', 'text', name, 'Nama lengkap', 'user', autocomplete='name', required=False, maxlength=120) }}
     {{ field('signup-email', 'email', 'Email', 'email', email, 'nama@gmail.com', 'mail', hint='Gunakan email aktif dengan format nama@gmail.com atau nama@domain.com.', autocomplete='email', maxlength=180, validate='email') }}
@@ -17,5 +18,5 @@
     <button type="submit" class="btn-olive mt-1">Daftar</button>
   </form>
 
-  <p class="text-center font-label text-label-sm text-muted-ink">Sudah punya akun? <a href="{{ url_for('auth.sign_in') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Masuk</a></p>
+  <p class="text-center font-label text-label-sm text-muted-ink">Sudah punya akun? <a href="{{ url_for('auth.sign_in', next=next_url or '') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Masuk</a></p>
 {% endblock %}

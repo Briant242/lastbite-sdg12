@@ -20,7 +20,10 @@
         {{ icon('pin', 'w-[18px] h-[18px] shrink-0') }}
         <span class="font-sans text-bar-text text-ink-charcoal truncate">Radius 3 km · {{ current_user.location if current_user and current_user.location else 'Lumajang' }}</span>
       </div>
-      <a href="{{ url_for('buyer.explore') }}" aria-label="Tampilan daftar" class="w-8 h-8 rounded-sharp text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center shrink-0 transition-colors">{{ icon('filter', 'w-[18px] h-[18px]') }}</a>
+      <div class="flex items-center gap-1.5 shrink-0">
+      {% if not current_user %}<a href="{{ url_for('auth.sign_in', next=request.full_path.rstrip('?')) }}" aria-label="Mode Tamu. Masuk ke akun" class="press h-8 pl-2.5 pr-3 rounded-full bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 inline-flex items-center gap-1.5 font-sans text-hint-sm whitespace-nowrap shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>Tamu · <span class="font-semibold">Masuk</span></a>{% endif %}
+      <a href="{{ url_for('buyer.explore') }}" aria-label="Tampilan daftar" class="press w-8 h-8 rounded-sharp text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center shrink-0">{{ icon('filter', 'w-[18px] h-[18px]') }}</a>
+      </div>
     </div>
   </header>
 

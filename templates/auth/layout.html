@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
 {# Layout auth: HP = foto + sheet putih; desktop = foto kiri, form kanan. #}
+{% block guest_gate %}{% endblock %}
 {% block body_class %}bg-brand-green-solid text-ink-dark font-body antialiased{% endblock %}
 {% block content %}
 <div class="w-full min-h-screen flex flex-col lg:flex-row bg-brand-green-solid">

@@ -7,9 +7,9 @@
   <div class="flex-1 flex flex-col lg:flex-row lg:gap-10 lg:px-8 lg:pt-8">
 
     <div class="px-4 pt-4 shrink-0 lg:w-1/2 lg:px-0 lg:pt-0">
-      <div class="relative w-full aspect-[3/4] max-h-[372px] md:max-h-[460px] lg:max-h-none lg:aspect-[4/5] rounded-photo overflow-hidden bg-sage-pill">
+      <div class="vt-product relative w-full aspect-[3/4] max-h-[372px] md:max-h-[460px] lg:max-h-none lg:aspect-[4/5] rounded-photo overflow-hidden bg-sage-pill" style="view-transition-name: product-img-{{ product.id }}">
         <img src="{{ product_image(product) }}" alt="{{ product.name }}" width="640" height="478" fetchpriority="high" decoding="async" class="w-full h-full object-cover object-[50%_40%]">
-        <a href="{{ url_for('buyer.explore') }}" onclick="if(history.length>1){history.back();return false;}" aria-label="Kembali" class="absolute top-3.5 left-3.5 w-9 h-9 rounded-full bg-glass-white hover:bg-glass-white-hover backdrop-blur-md text-ink-dark inline-flex items-center justify-center transition-colors">{{ icon('back', 'w-[18px] h-[18px]', '2') }}</a>
+        <a href="{{ url_for('buyer.explore') }}" onclick="if(history.length>1){history.back();return false;}" aria-label="Kembali" class="absolute top-3.5 left-3.5 w-9 h-9 rounded-full bg-glass-white hover:bg-glass-white-hover backdrop-blur-md text-ink-dark inline-flex items-center justify-center press">{{ icon('back', 'w-[18px] h-[18px]', '2') }}</a>
       </div>
     </div>
 
@@ -59,12 +59,12 @@
 
       <footer class="mt-auto sticky bottom-0 px-5 py-3.5 lg:px-0 bg-pure-white border-t border-border-subtle lg:border-0 flex items-center gap-3">
         <div class="h-12 px-1.5 rounded-full bg-pure-white border border-border-subtle inline-flex items-center gap-1.5 shrink-0">
-          <button id="qty-minus" type="button" aria-label="Kurangi" class="w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center transition-colors">{{ icon('minus', 'w-4 h-4', '2') }}</button>
+          <button id="qty-minus" type="button" aria-label="Kurangi" class="press w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
           <span id="qty-value" class="w-5 text-center font-headline text-label-lg text-ink-dark tabular-nums">1</span>
           <input type="hidden" name="quantity" id="qty-input" value="1">
-          <button id="qty-plus" type="button" aria-label="Tambah" class="w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center transition-colors">{{ icon('plus', 'w-4 h-4', '2') }}</button>
+          <button id="qty-plus" type="button" aria-label="Tambah" class="press w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
         </div>
-        <button type="submit" {% if not product.is_available %}disabled{% endif %} class="flex-1 h-12 px-4 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover disabled:bg-border-hairline disabled:text-muted-ink text-pure-white font-headline text-label-lg inline-flex items-center justify-center transition-colors">Reservasi &amp; dapatkan QR Pass</button>
+        <button type="submit" {% if not product.is_available %}disabled{% endif %} class="press flex-1 h-12 px-4 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover disabled:bg-border-hairline disabled:text-muted-ink text-pure-white font-headline text-label-lg inline-flex items-center justify-center">Reservasi &amp; dapatkan QR Pass</button>
       </footer>
     </form>
   </div>

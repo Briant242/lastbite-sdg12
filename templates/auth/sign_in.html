@@ -3,7 +3,6 @@
 {% block title %}Masuk · Last Bite{% endblock %}
 {% block form_body %}
   <div class="flex flex-col gap-1">
-    {% if partner %}<span class="inline-flex self-start items-center px-2.5 py-1 rounded-full bg-soft-sage text-soft-sage-ink font-label text-label-xs">Portal Mitra</span>{% endif %}
     <h1 class="font-headline text-headline-sheet text-ink-dark">{{ 'Masuk sebagai Mitra' if partner else 'Masuk' }}</h1>
     <p class="font-body text-body-md text-muted-ink">{{ 'Pantau status pengajuan atau kelola tokomu.' if partner else 'Selamat datang kembali di Last Bite.' }}</p>
   </div>
@@ -22,7 +21,7 @@
       <p class="font-label text-label-sm text-muted-ink">Belum punya akun mitra? <a href="{{ url_for('vendor.register') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Daftarkan toko</a></p>
       <p class="font-label text-label-xs text-muted-ink">Bukan mitra? <a href="{{ url_for('auth.sign_in') }}" class="text-ink-dark underline underline-offset-4 hover:text-brand-green-ink">Masuk sebagai pembeli</a></p>
     {% else %}
-      <p class="font-label text-label-sm text-muted-ink">Baru di sini? <a href="{{ url_for('auth.sign_up') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Buat akun</a></p>
+      <p class="font-label text-label-sm text-muted-ink">Baru di sini? <a href="{{ url_for('auth.sign_up', next=next_url or '') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Buat akun</a></p>
       <p class="font-label text-label-xs text-muted-ink">Punya usaha makanan? <a href="{{ url_for('auth.partner_portal') }}" class="text-ink-dark underline underline-offset-4 hover:text-brand-green-ink">Portal Mitra</a></p>
     {% endif %}
   </div>

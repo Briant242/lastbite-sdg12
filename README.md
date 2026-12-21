@@ -53,3 +53,8 @@ cd frontend && npm install && npm run build
 - `/merchant/register` — publik; tamu mengisi email, password, dan data toko. Status awal *pending*; setelah disetujui admin, login mitra langsung ke dashboard.
 - `/account` — ganti nama, email (verifikasi password), password, nonaktifkan akun (bisa diaktifkan lagi dengan login), dan hapus permanen (persetujuan + ketik `HAPUS` + password).
 - Migrasi `0003_user_is_active` menambah kolom `users.is_active` (`flask db upgrade`).
+
+## Motion and guest mode
+
+- Cross-document View Transitions (`@view-transition` in `frontend/input.css`): product image morph (card to detail), a sliding active-tab pill, and a soft page enter. Browsers without support navigate normally. `prefers-reduced-motion` disables all of it.
+- Guests see a "Tamu · Masuk" pill and a dismissible strip. Pass/Profil tabs and "Buat QR Pass" open a bottom sheet (`partials/guest_sheet.html`) instead of redirecting; sign-in/sign-up keep `?next=`.
