@@ -3,5 +3,5 @@ __pycache__/
 *.py[cod]
 instance/
 *.db
-static/images/uploads/*
 .env
+frontend/node_modules

@@ -1,0 +1,20 @@
+{% from 'partials/icons.html' import icon %}
+{# Satu komponen input: label, ikon, hint, pesan error inline, dan toggle lihat-password. #}
+{% macro field(id, name, label, type='text', value='', placeholder='', ic=None, hint=None, autocomplete=None, required=True, minlength=None, maxlength=None, validate=None) -%}
+<div class="flex flex-col gap-1.5" data-field>
+  <label for="{{ id }}" class="field-label">{{ label }}</label>
+  <div class="relative">
+    {% if ic %}<span class="absolute inset-y-0 left-3.5 flex items-center text-muted-gray pointer-events-none">{{ icon(ic, 'w-4 h-4') }}</span>{% endif %}
+    <input id="{{ id }}" name="{{ name }}" type="{{ type }}" value="{{ value or '' }}" placeholder="{{ placeholder }}"
+      {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} {% if required %}required{% endif %}
+      {% if minlength %}minlength="{{ minlength }}"{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+      {% if validate %}data-validate="{{ validate }}"{% endif %}
+      class="field {{ 'pl-10' if ic else '' }} {{ 'pr-11' if type == 'password' else '' }}" {% if type == 'email' %}inputmode="email" autocapitalize="none" spellcheck="false"{% endif %}>
+    {% if type == 'password' %}
+    <button type="button" data-toggle-password="{{ id }}" aria-label="Tampilkan password" class="absolute inset-y-0 right-1.5 w-9 flex items-center justify-center text-muted-gray hover:text-ink-charcoal">{{ icon('eye', 'w-4 h-4') }}</button>
+    {% endif %}
+  </div>
+  {% if hint %}<p class="field-hint" data-hint>{{ hint }}</p>{% endif %}
+  <p class="font-sans text-hint-sm text-red-600 hidden" data-error role="alert"></p>
+</div>
+{%- endmacro %}

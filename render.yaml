@@ -1,3 +1,7 @@
+databases:
+  - name: lastbite-db
+    plan: free
+
 services:
   - type: web
     name: lastbite-sdg12
@@ -6,7 +10,21 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
     envVars:
+      - key: APP_ENV
+        value: production
       - key: SECRET_KEY
         generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lastbite-db
+          property: connectionString
       - key: PYTHON_VERSION
         value: "3.12.8"
+      # Akun admin pertama dibuat dari dua variabel ini (isi di dashboard Render):
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Set "1" jika ingin akun demo (buyer/vendor/admin123) di production:
+      - key: SEED_DEMO
+        value: "0"

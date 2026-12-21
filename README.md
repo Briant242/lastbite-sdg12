@@ -1,46 +1,55 @@
-# Last Bite — Flask + SQLAlchemy
+# Last Bite (SDG 12)
 
-Web app food rescue berbasis **Python (Flask)** dan **SQLAlchemy (SQLite)**.
+Aplikasi penyelamatan makanan surplus: merchant menjual makanan dengan harga rescue, pembeli reservasi dan ambil dengan QR pass.
 
-## Cara Menjalankan
+## Menjalankan (lokal)
 
 ```bash
-# 1. Buat & aktifkan virtual environment
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
-# 2. Install dependency
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# 3. Jalankan server (otomatis create tables & seed data)
-python app.py
+python app.py          # DB SQLite dibuat/dimigrasi otomatis, data demo di-seed
 ```
 
-Buka `http://127.0.0.1:5000` di browser.
+DB lama di `instance/lastbite.db` otomatis di-stamp dan dimigrasi (harga dikali 1000, kolom audit ditambah).
 
-> Database SQLite tersimpan otomatis di `instance/lastbite.db`. Untuk pindah ke PostgreSQL/MySQL, cukup set environment variable `DATABASE_URL`.
+## Environment variable
 
-## Akun Demo (dari `seed.py`)
+| Variabel | Keterangan |
+|---|---|
+| `APP_ENV` | `production` mewajibkan `SECRET_KEY` dan mengaktifkan cookie Secure |
+| `SECRET_KEY` | wajib di production |
+| `DATABASE_URL` | Postgres/SQLite (`postgres://` otomatis diubah) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | membuat akun admin saat start (production) |
+| `SEED_DEMO` | `1`/`0`, default hanya aktif di non-production |
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| Buyer | `buyer@lastbite.id` | `buyer123` |
-| Vendor | `vendor@lastbite.id` | `vendor123` |
-| Admin | `admin@lastbite.id` | `admin123` |
+## Perintah
 
-## Struktur Project
-
-```text
-app.py              # Flask app factory & entrypoint
-config.py           # Konfigurasi SECRET_KEY & SQLALCHEMY_DATABASE_URI
-models.py           # SQLAlchemy models (User, Merchant, Product, Order, OrderItem)
-seed.py             # Seeder data awal (akun demo, merchant, produk, order LB-2048)
-routes/
-  __init__.py       # Helper session & decorator login_required / role_required
-  auth.py           # Welcome, Sign Up, Sign In, Logout
-  buyer.py          # Explore, Nearby, Detail, Cart, Order, QR Pass, Impact Profile
-  vendor.py         # Register, Pending, Dashboard, Add Product, Stock/Toggle API, QR Scanner
-  admin.py          # Partner Verification (filter tab, Approve/Reject)
-templates/          # Template Jinja2
-static/             # CSS modular (tokens/base/components/pages), JS, dan images
+```bash
+flask db upgrade                 # jalankan migrasi
+flask seed                       # data demo
+flask create-admin EMAIL PASSWORD
+pip install -r requirements-dev.txt && pytest -q
 ```
+
+## Aturan penting
+
+- Status merchant: `pending→approved|rejected`, `approved→pending`, `rejected→pending`. Approved↔Rejected langsung dilarang; reject wajib alasan.
+- Stok dikurangi atomik; order bisa dibatalkan/kedaluwarsa (24 jam) dan stok dikembalikan.
+- Foto produk diubah ke WebP maks 800px dan disimpan di DB.
+- Semua form memakai CSRF; logout via POST.
+
+## Frontend (Tailwind, desain dari Google Stitch)
+
+CSS sudah dikompilasi di `static/css/app.css` (di-commit), jadi Node **tidak** dibutuhkan untuk menjalankan app.
+Jika mengubah class di template, build ulang:
+
+```bash
+cd frontend && npm install && npm run build
+```
+
+## Akun & alur mitra
+
+- `/partner` — pilih "Daftar sebagai mitra" atau "Masuk sebagai mitra".
+- `/merchant/register` — publik; tamu mengisi email, password, dan data toko. Status awal *pending*; setelah disetujui admin, login mitra langsung ke dashboard.
+- `/account` — ganti nama, email (verifikasi password), password, nonaktifkan akun (bisa diaktifkan lagi dengan login), dan hapus permanen (persetujuan + ketik `HAPUS` + password).
+- Migrasi `0003_user_is_active` menambah kolom `users.is_active` (`flask db upgrade`).

@@ -1,123 +1,106 @@
 {% extends "base.html" %}
-{% block title %}Buyer - Explore (Home Discovery){% endblock %}
-{% block page_css %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/buyer-explore-home.css') }}">
-{% endblock %}
+{% from 'partials/icons.html' import icon %}
+{% block title %}Explore · Last Bite{% endblock %}
 {% block content %}
-  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col justify-between bg-canvas-offwhite">
-    <div class="flex-1 px-page-x pt-6 pb-6 flex flex-col gap-5">
-      <header class="flex items-center justify-between gap-3">
-        <a href="{{ url_for('buyer.nearby') }}" class="inline-flex items-center gap-2.5 text-left rounded-card-sm">
-          <span class="w-9 h-9 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-brand-green-ink shrink-0" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
-              <circle cx="12" cy="10" r="3"></circle>
-            </svg>
-          </span>
-          <span class="flex flex-col">
-            <span class="font-headline text-location-lg text-ink-dark">{{ current_user.location if current_user else 'Lumajang' }}</span>
-            <span class="font-body text-label-sm text-muted-ink">Within 3 km</span>
-          </span>
+<div class="shell">
+  <main class="flex-1 px-page-x md:px-8 pt-6 pb-6 flex flex-col gap-5">
+
+    <header class="flex items-center justify-between gap-3">
+      <a href="{{ url_for('buyer.nearby') }}" class="inline-flex items-center gap-2.5 text-left rounded-card-sm">
+        <span class="w-9 h-9 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-brand-green-ink shrink-0">{{ icon('pin', 'w-[18px] h-[18px]') }}</span>
+        <span class="flex flex-col">
+          <span class="font-headline text-location-lg text-ink-dark">{{ current_user.location if current_user and current_user.location else 'Lumajang' }}</span>
+          <span class="font-body text-label-sm text-muted-ink">Dalam radius 3 km</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button type="button" id="search-toggle" aria-label="Cari" aria-expanded="{{ 'true' if search_query else 'false' }}" class="w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">{{ icon('search', 'w-[18px] h-[18px]') }}</button>
+        <a href="{{ url_for('buyer.reservation') }}" aria-label="Tas reservasi" class="relative w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">
+          {{ icon('bag', 'w-[18px] h-[18px]') }}
+          {% if cart_count > 0 %}<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green-solid text-pure-white font-label text-label-xs inline-flex items-center justify-center tabular-nums">{{ cart_count }}</span>{% endif %}
         </a>
-
-        <div class="flex items-center gap-2">
-          <a href="{{ url_for('buyer.reservation') }}" aria-label="Reservation bag" class="relative w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
-              <path d="M3 6h18"></path>
-              <path d="M16 10a4 4 0 0 1-8 0"></path>
-            </svg>
-            {% if cart_count > 0 %}
-              <span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-brand-green-solid text-pure-white text-label-xs inline-flex items-center justify-center tabular-nums">{{ cart_count }}</span>
-            {% endif %}
-          </a>
-        </div>
-      </header>
-
-      <form method="get" action="{{ url_for('buyer.explore') }}" class="flex items-center gap-2 px-3.5 h-11 rounded-card-sm bg-pure-white border border-border-hairline">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-muted-ink shrink-0" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <input type="search" name="q" value="{{ search_query }}" placeholder="Search surplus boxes or stores..." class="w-full p-0 bg-transparent border-0 text-body-sm text-ink-dark placeholder:text-muted-ink focus:ring-0">
-        {% if active_category %}
-          <input type="hidden" name="category" value="{{ active_category }}">
+        {% if current_user %}
+        <a href="{{ url_for('buyer.impact_profile') }}" aria-label="Profil" class="hidden md:inline-flex w-10 h-10 rounded-full bg-pure-white border border-border-hairline items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">{{ icon('user', 'w-[18px] h-[18px]') }}</a>
         {% endif %}
-      </form>
+      </div>
+    </header>
 
-      <section aria-label="Categories" class="grid grid-cols-4 gap-2.5">
-        {% for cat in ['Bakery', 'Meals', 'Drinks', 'Produce'] %}
-          {% set is_active = active_category.lower() == cat.lower() %}
-          <a href="{{ url_for('buyer.explore', category='' if is_active else cat, q=search_query or None) }}" class="flex flex-col items-center gap-1.5 group">
-            <span class="w-full aspect-square rounded-card inline-flex items-center justify-center transition-colors {{ 'bg-soft-sage border border-brand-green-ink' if is_active else 'bg-cat-sage group-hover:bg-soft-sage' }}">
-              {% if cat == 'Bakery' %}
-                <span class="font-headline text-label-lg text-brand-green-ink">🥐</span>
-              {% elif cat == 'Meals' %}
-                <span class="font-headline text-label-lg text-brand-green-ink">🍱</span>
-              {% elif cat == 'Drinks' %}
-                <span class="font-headline text-label-lg text-brand-green-ink">☕</span>
-              {% else %}
-                <span class="font-headline text-label-lg text-brand-green-ink">🥬</span>
-              {% endif %}
-            </span>
-            <span class="font-label text-label-sm {{ 'text-brand-green-ink' if is_active else 'text-ink-dark' }}">{{ cat }}</span>
-          </a>
+    <form id="search-form" action="{{ url_for('buyer.explore') }}" method="get" role="search" class="{{ '' if search_query else 'hidden' }}">
+      <div class="relative">
+        <span class="absolute inset-y-0 left-3.5 flex items-center text-muted-ink">{{ icon('search', 'w-4 h-4') }}</span>
+        <input id="search-input" type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Cari makanan atau toko" class="field pl-10">
+        {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+      </div>
+    </form>
+
+    <section aria-label="Kategori" class="grid grid-cols-4 gap-2.5 md:gap-4">
+      {% for key, label in [('Bakery','Bakery'),('Meals','Meals'),('Drinks','Drinks'),('Produce','Produce')] %}
+        {% set on = active_category|lower == key|lower %}
+        <a href="{{ url_for('buyer.explore') if on else url_for('buyer.explore', category=key) }}" class="flex flex-col items-center gap-1.5 group rounded-card" {% if on %}aria-current="true"{% endif %}>
+          <span class="w-full aspect-square md:aspect-auto md:h-20 rounded-card inline-flex items-center justify-center transition-colors {{ 'bg-brand-green-solid text-pure-white' if on else 'bg-cat-sage text-brand-green-ink group-hover:bg-soft-sage' }}">{{ icon(key|lower, 'w-7 h-7') }}</span>
+          <span class="font-label text-label-sm text-ink-dark">{{ label }}</span>
+        </a>
+      {% endfor %}
+    </section>
+
+    {% set hero = products[0] if products else None %}
+    <section aria-label="Ringkasan" class="relative rounded-card bg-brand-green-solid overflow-hidden px-5 py-5 pr-0 flex items-center justify-between gap-2 md:py-8 md:px-8">
+      <div class="relative z-10 flex flex-col items-start gap-1.5 max-w-[190px] md:max-w-sm">
+        <h2 class="font-headline text-banner-lg md:text-3xl md:leading-9 text-pure-white text-balance">{{ products|length }} paket siap diselamatkan</h2>
+        <p class="font-body text-body-sm text-pure-white/90">Harga hemat sampai 70% sebelum toko tutup</p>
+      </div>
+      {% if hero %}
+      <div class="w-36 h-36 md:w-52 md:h-52 -mr-7 md:-mr-10 -my-3 shrink-0 rounded-full overflow-hidden" aria-hidden="true">
+        <img src="{{ product_image(hero) }}" alt="" width="144" height="144" fetchpriority="high" class="w-full h-full object-cover scale-125">
+      </div>
+      {% endif %}
+    </section>
+
+    <section aria-label="Menu" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-section-md text-ink-dark">{{ active_category or 'Closing Soon' }}</h2>
+        {% if active_category or search_query %}<a href="{{ url_for('buyer.explore') }}" class="font-label text-label-md text-brand-green-ink hover:underline underline-offset-4">Reset</a>{% endif %}
+      </div>
+
+      {% if products %}
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 items-stretch gap-3 md:gap-4">
+        {% for p in products %}
+        <article class="relative h-full rounded-card bg-pure-white border border-border-subtle p-3.5 flex flex-col justify-between gap-3 hover:border-brand-green/40 transition-colors">
+          <div class="flex flex-col gap-2">
+            <h3 class="font-headline text-card-title text-ink-dark text-balance"><a href="{{ url_for('buyer.food_detail', product_id=p.id) }}" class="after:absolute after:inset-0">{{ p.name }}</a></h3>
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span class="font-headline text-price-md text-ink-dark tabular-nums whitespace-nowrap">{{ p.rescue_price|rp }}</span>
+              <span class="font-body text-price-strike text-muted-ink line-through tabular-nums whitespace-nowrap">{{ p.original_price|rp }}</span>
+            </div>
+          </div>
+          <div class="w-4/5 aspect-square mx-auto rounded-full overflow-hidden border border-border-subtle shrink-0">
+            <img src="{{ product_image(p) }}" alt="{{ p.name }}" width="160" height="160" loading="lazy" class="w-full h-full object-cover">
+          </div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-sm text-ink-dark tabular-nums">Sampai {{ p.pickup_end }}</span>
+              <span class="font-body text-label-xs text-muted-ink truncate">{{ p.merchant.business_name }} · {{ p.merchant.distance_km }} km</span>
+            </div>
+            <form action="{{ url_for('buyer.cart_add', product_id=p.id) }}" method="post" class="relative z-10 shrink-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" aria-label="Reservasi cepat {{ p.name }}" class="w-8 h-8 rounded-btn-sm bg-brand-green-solid hover:bg-brand-green-hover text-pure-white inline-flex items-center justify-center transition-colors">{{ icon('plus', 'w-4 h-4', '2') }}</button>
+            </form>
+          </div>
+        </article>
         {% endfor %}
-      </section>
-
-      <section class="rounded-card bg-brand-green-solid text-pure-white p-5 flex items-center justify-between gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="font-headline text-banner-lg">Save up to 55%</h2>
-          <p class="font-body text-body-sm opacity-90">Fresh closing-time boxes ready for pickup tonight.</p>
-        </div>
-        <a href="{{ url_for('vendor.register') }}" class="px-3.5 py-2 rounded-btn-sm bg-pure-white text-ink-dark font-label text-label-sm shrink-0 hover:bg-soft-sage transition-colors">Sell</a>
-      </section>
-
-      <section class="flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-headline text-section-md text-ink-dark">
-            {% if active_category %}{{ active_category }} Rescue Boxes{% else %}Available Tonight{% endif %}
-          </h2>
-          {% if active_category or search_query %}
-            <a href="{{ url_for('buyer.explore') }}" class="font-label text-label-sm text-brand-green-ink hover:underline">Reset</a>
-          {% endif %}
-        </div>
-
-        {% if products %}
-          <div class="grid grid-cols-2 gap-3">
-            {% for product in products %}
-              <a href="{{ url_for('buyer.food_detail', product_id=product.id) }}" class="rounded-card bg-pure-white border border-border-subtle overflow-hidden flex flex-col hover:border-brand-green-ink transition-colors">
-                <div class="relative h-28 bg-cat-sage overflow-hidden">
-                  <img src="{{ url_for('static', filename=product.image_url or 'images/buyer-explore-home/image_1.png') }}" alt="{{ product.name }}" class="w-full h-full object-cover">
-                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-soft-sage text-soft-sage-ink font-label text-label-xs">-{{ product.discount_percent }}%</span>
-                </div>
-                <div class="p-3 flex flex-col gap-1 flex-1 justify-between">
-                  <div class="flex flex-col gap-0.5">
-                    <h3 class="font-headline text-card-title text-ink-dark truncate">{{ product.name }}</h3>
-                    <p class="font-body text-label-xs text-muted-ink truncate">{{ product.merchant.business_name }} · {{ product.merchant.distance_km }} km</p>
-                  </div>
-                  <div class="flex items-baseline justify-between gap-2 pt-1">
-                    <div class="flex items-baseline gap-1.5">
-                      <span class="font-headline text-price-md text-brand-green-ink tabular-nums">{{ product.rescue_price }}k</span>
-                      <span class="font-body text-price-strike text-muted-ink line-through tabular-nums">{{ product.original_price }}k</span>
-                    </div>
-                    <span class="font-label text-label-xs text-muted-ink tabular-nums">{{ product.stock_qty }} left</span>
-                  </div>
-                </div>
-              </a>
-            {% endfor %}
-          </div>
-        {% else %}
-          <div class="empty-state">
-            <p class="font-headline text-card-title text-ink-dark">No surplus boxes found</p>
-            <p class="font-body text-body-sm text-muted-ink">Try clearing the search or choosing another category.</p>
-            <a href="{{ url_for('buyer.explore') }}" class="px-4 py-2 rounded-cta bg-brand-green-solid text-pure-white font-label text-label-sm">Show All</a>
-          </div>
-        {% endif %}
-      </section>
-    </div>
-
-    {% with active_tab='explore' %}{% include "partials/buyer_nav.html" %}{% endwith %}
-  </div>
+      </div>
+      {% else %}
+      <div class="rounded-card bg-pure-white border border-border-subtle p-8 text-center">
+        <p class="font-headline text-section-md text-ink-dark">Belum ada yang cocok</p>
+        <p class="font-body text-body-sm text-muted-ink mt-1">Coba kategori lain atau cek lagi nanti sore.</p>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+  {% with active_tab = 'explore' %}{% include 'partials/buyer_nav.html' %}{% endwith %}
+</div>
+<script>
+  (function(){var b=document.getElementById('search-toggle'),f=document.getElementById('search-form'),i=document.getElementById('search-input');
+  b.addEventListener('click',function(){f.classList.toggle('hidden');if(!f.classList.contains('hidden'))i.focus();});})();
+</script>
 {% endblock %}
-{% block page_js %}{% endblock %}

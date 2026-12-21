@@ -1,0 +1,17 @@
+from flask import Blueprint, abort, make_response, request
+from models import Product, db
+
+media_bp = Blueprint("media", __name__)
+
+
+@media_bp.route("/media/product/<int:product_id>/<hash>.webp")
+def product_image(product_id: int, hash: str):
+    """Foto upload vendor (disimpan di DB agar tahan redeploy). URL memuat hash -> cache selamanya."""
+    product = db.session.get(Product, product_id)
+    if product is None or not product.image_data or product.image_hash != hash:
+        abort(404)
+    resp = make_response(product.image_data)
+    resp.headers["Content-Type"] = "image/webp"
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp

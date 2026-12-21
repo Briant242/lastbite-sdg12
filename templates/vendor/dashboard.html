@@ -1,103 +1,93 @@
 {% extends "base.html" %}
-{% block title %}Vendor Product Dashboard — Last Bite{% endblock %}
-{% block page_css %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/vendor-product-dashboard.css') }}">
-{% endblock %}
-{% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
+{% from 'partials/icons.html' import icon %}
+{% block title %}Dashboard Mitra · Last Bite{% endblock %}
+{% block body_class %}bg-canvas-soft text-ink-dark font-body antialiased{% endblock %}
 {% block content %}
-  <div class="w-full max-w-sm mx-auto min-h-[884px] bg-pure-white flex flex-col justify-between">
-    <div class="flex-1 flex flex-col">
-      <header class="px-5 pt-5 pb-4 border-b border-divider-hairline flex items-center justify-between gap-3">
-        <div class="flex flex-col min-w-0">
-          <h1 class="font-sans text-nav-title text-ink-charcoal truncate">{{ merchant.business_name }}</h1>
-          <span class="font-sans text-hint-sm text-muted-gray tabular-nums">{{ active_count }} active surplus items</span>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <a href="{{ url_for('vendor.scanner') }}" class="px-3 py-1.5 rounded-sharp border border-border-hairline bg-surface-field font-sans text-btn-sm text-ink-charcoal hover:bg-hover-subtle">Scan QR</a>
-          <a href="{{ url_for('auth.logout') }}" class="px-2.5 py-1.5 rounded-sharp font-sans text-btn-sm text-muted-gray hover:text-ink-charcoal">Logout</a>
-        </div>
-      </header>
+<div class="w-full max-w-sm md:max-w-3xl lg:max-w-5xl mx-auto min-h-screen bg-canvas-soft flex flex-col">
 
-      <main class="px-5 py-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-sans text-section-title text-ink-charcoal">Inventory</h2>
-          <a href="{{ url_for('vendor.add_product') }}" class="px-3.5 py-2 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-btn-sm">+ Add Item</a>
-        </div>
-
-        {% if products %}
-          <ul class="divide-y divide-divider-hairline border-t border-b border-divider-hairline">
-            {% for product in products %}
-              <li class="product-row py-3.5 flex items-center justify-between gap-3" data-product-id="{{ product.id }}">
-                <div class="flex items-center gap-3 min-w-0">
-                  <img src="{{ url_for('static', filename=product.image_url or 'images/buyer-explore-home/image_1.png') }}" alt="{{ product.name }}" class="w-14 h-14 rounded-thumb object-cover shrink-0">
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span class="font-sans text-row-title text-ink-charcoal truncate">{{ product.name }}</span>
-                    <span class="font-sans text-row-meta text-muted-gray tabular-nums">{{ product.rescue_price }}k (was {{ product.original_price }}k) · {{ product.pickup_start }}–{{ product.pickup_end }}</span>
-                    <div class="flex items-center gap-2 pt-1">
-                      <button type="button" class="stepper-minus w-7 h-7 rounded-sharp border border-border-hairline bg-surface-field hover:bg-hover-subtle inline-flex items-center justify-center">−</button>
-                      <span class="stepper-val font-sans text-label-sm tabular-nums">{{ product.stock_qty }}</span>
-                      <button type="button" class="stepper-plus w-7 h-7 rounded-sharp border border-border-hairline bg-surface-field hover:bg-hover-subtle inline-flex items-center justify-center">+</button>
-                    </div>
-                  </div>
-                </div>
-
-                <button type="button" role="switch" aria-label="Toggle {{ product.name }}" aria-checked="{{ 'true' if product.is_active else 'false' }}" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors">
-                  <span class="toggle-knob inline-block h-4 w-4 rounded-full bg-pure-white transition-transform"></span>
-                </button>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <div class="empty-state">
-            <p class="font-sans text-row-title text-ink-charcoal">No surplus items listed yet</p>
-            <a href="{{ url_for('vendor.add_product') }}" class="px-4 py-2 rounded-sharp bg-olive-sage text-pure-white font-sans text-btn-sm">Add First Item</a>
-          </div>
-        {% endif %}
-      </main>
+  <header class="px-4 md:px-8 pt-4 pb-3 bg-pure-white border-b border-border-hairline flex items-center justify-between gap-3">
+    <div class="flex flex-col gap-0.5 min-w-0">
+      <h1 class="font-headline text-store-name text-ink-dark truncate">{{ merchant.business_name }}</h1>
+      <div class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-olive-sage shrink-0"></span><span class="font-label text-label-sm text-olive-sage">Terverifikasi</span></div>
     </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="{{ url_for('vendor.scanner') }}" class="px-3.5 py-2 rounded-full bg-pure-white border border-border-hairline text-ink-dark hover:bg-surface-subtle font-label text-label-sm inline-flex items-center gap-1.5 transition-colors">{{ icon('scan', 'w-4 h-4') }}<span>Scan QR</span></a>
+      <a href="{{ url_for('account.settings') }}" aria-label="Pengaturan akun" class="w-9 h-9 rounded-full border border-border-hairline bg-pure-white text-muted-ink hover:text-ink-dark inline-flex items-center justify-center transition-colors">{{ icon('settings', 'w-4 h-4') }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Keluar" class="w-9 h-9 rounded-full border border-border-hairline bg-pure-white text-muted-ink hover:text-ink-dark inline-flex items-center justify-center transition-colors">{{ icon('logout', 'w-4 h-4') }}</button></form>
+    </div>
+  </header>
 
-    <footer class="px-5 py-3 border-t border-divider-hairline flex items-center justify-between text-hint-sm text-muted-gray">
-      <a href="{{ url_for('buyer.explore') }}" class="hover:text-ink-charcoal">View Buyer App</a>
-      {% if current_user and current_user.role == 'admin' %}
-        <a href="{{ url_for('admin.verifications') }}" class="hover:text-ink-charcoal">Admin Console</a>
+  <main class="flex-1 px-4 md:px-8 py-4 flex flex-col gap-4 lg:grid lg:grid-cols-[320px_1fr] lg:items-start lg:gap-6">
+    <section aria-label="Ringkasan dampak" class="rounded-card bg-olive-sage p-4 md:p-5 text-pure-white flex flex-col gap-3.5 lg:sticky lg:top-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-label-xs opacity-85 uppercase tracking-wider">Dampak bulan ini</span>
+          <p class="font-headline text-impact-lg tabular-nums">{{ month_kg }} kg terselamatkan</p>
+        </div>
+        <span class="w-9 h-9 rounded-full bg-olive-muted inline-flex items-center justify-center shrink-0">{{ icon('leaf', 'w-[18px] h-[18px]') }}</span>
+      </div>
+      <div class="pt-3 border-t border-olive-divider grid grid-cols-2 gap-3">
+        <div class="flex items-center gap-2">{{ icon('bag', 'w-4 h-4 shrink-0') }}<span class="font-label text-label-sm tabular-nums">{{ active_count }} item aktif</span></div>
+        <div class="flex items-center gap-2">{{ icon('clock', 'w-4 h-4 shrink-0') }}<span class="font-label text-label-sm tabular-nums">{{ waiting }} menunggu diambil</span></div>
+      </div>
+    </section>
+
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <h2 class="font-headline text-section-title text-ink-dark">Surplus Hari Ini</h2>
+        <a href="{{ url_for('vendor.add_product') }}" class="px-3.5 py-2 rounded-full bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-label text-label-sm inline-flex items-center gap-1.5 shrink-0 transition-colors">{{ icon('plus', 'w-4 h-4', '2') }}<span>Tambah Produk</span></a>
+      </div>
+
+      {% if products %}
+      <section aria-label="Daftar produk" class="grid gap-3 md:grid-cols-2">
+        {% for p in products %}
+        <article class="product-row rounded-card bg-pure-white border border-border-hairline p-3 flex items-center gap-3" data-product-id="{{ p.id }}">
+          <img src="{{ product_image(p) }}" alt="{{ p.name }}" width="64" height="64" loading="lazy" class="w-16 h-16 rounded-thumb object-cover shrink-0 border border-border-hairline">
+          <div class="flex-1 min-w-0 flex flex-col gap-2">
+            <div class="flex flex-col gap-0.5">
+              <h3 class="font-headline text-item-title text-ink-dark truncate">{{ p.name }}</h3>
+              <p class="font-body text-body-sm text-muted-ink tabular-nums">{{ p.rescue_price|rp }} · {{ p.pickup_start }}–{{ p.pickup_end }}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-8 px-1 rounded-full bg-pure-white border border-border-hairline inline-flex items-center gap-1">
+                <button type="button" aria-label="Kurangi stok" class="stepper-minus w-6 h-6 rounded-full text-ink-dark hover:bg-surface-subtle inline-flex items-center justify-center transition-colors">{{ icon('minus', 'w-3.5 h-3.5', '2') }}</button>
+                <span class="stepper-val w-6 text-center font-headline text-label-sm text-ink-dark tabular-nums">{{ p.stock_qty }}</span>
+                <button type="button" aria-label="Tambah stok" class="stepper-plus w-6 h-6 rounded-full text-ink-dark hover:bg-surface-subtle inline-flex items-center justify-center transition-colors">{{ icon('plus', 'w-3.5 h-3.5', '2') }}</button>
+              </div>
+              <button type="button" role="switch" aria-checked="{{ 'true' if p.is_active else 'false' }}" aria-label="Aktifkan {{ p.name }}" class="toggle-switch group relative w-11 h-6 rounded-full bg-border-hairline aria-checked:bg-olive-sage transition-colors shrink-0">
+                <span class="absolute top-1 left-1 block w-4 h-4 rounded-full bg-pure-white translate-x-0 group-aria-checked:translate-x-5 transition-transform"></span>
+              </button>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+      {% else %}
+      <div class="rounded-card bg-pure-white border border-border-hairline p-8 text-center flex flex-col items-center gap-3">
+        <p class="font-headline text-section-title text-ink-dark">Belum ada produk</p>
+        <p class="font-body text-body-sm text-muted-ink">Tambahkan surplus pertamamu sebelum toko tutup.</p>
+        <a href="{{ url_for('vendor.add_product') }}" class="px-4 py-2.5 rounded-full bg-olive-sage text-pure-white font-label text-label-sm">Tambah Produk</a>
+      </div>
       {% endif %}
-    </footer>
-  </div>
-{% endblock %}
-{% block page_js %}
-  <script>
-    (function () {
-      document.querySelectorAll('.product-row').forEach((row) => {
-        const productId = row.dataset.productId;
-        const minusBtn = row.querySelector('.stepper-minus');
-        const plusBtn = row.querySelector('.stepper-plus');
-        const valEl = row.querySelector('.stepper-val');
-        const toggleBtn = row.querySelector('.toggle-switch');
-
-        async function updateStock(delta) {
-          const res = await fetch(`/vendor/products/${productId}/stock`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ delta }),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            valEl.textContent = String(data.stock_qty);
-          }
-        }
-
-        if (minusBtn) minusBtn.addEventListener('click', () => updateStock(-1));
-        if (plusBtn) plusBtn.addEventListener('click', () => updateStock(1));
-        if (toggleBtn) {
-          toggleBtn.addEventListener('click', async () => {
-            const res = await fetch(`/vendor/products/${productId}/toggle`, { method: 'POST' });
-            if (res.ok) {
-              const data = await res.json();
-              toggleBtn.setAttribute('aria-checked', String(data.is_active));
-            }
-          });
-        }
-      });
-    })();
-  </script>
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  document.querySelectorAll('.product-row').forEach((row) => {
+    const id = row.dataset.productId, val = row.querySelector('.stepper-val'), sw = row.querySelector('.toggle-switch');
+    async function stock(delta) {
+      const r = await fetch(`/vendor/products/${id}/stock`, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}, body: JSON.stringify({delta})});
+      if (r.ok) val.textContent = String((await r.json()).stock_qty);
+    }
+    row.querySelector('.stepper-minus').addEventListener('click', () => stock(-1));
+    row.querySelector('.stepper-plus').addEventListener('click', () => stock(1));
+    sw.addEventListener('click', async () => {
+      const r = await fetch(`/vendor/products/${id}/toggle`, {method: 'POST', headers: {'X-CSRFToken': csrf}});
+      if (r.ok) sw.setAttribute('aria-checked', String((await r.json()).is_active));
+    });
+  });
+})();
+</script>
 {% endblock %}

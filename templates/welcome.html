@@ -1,56 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Welcome - Last Bite{% endblock %}
-{% block page_css %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/welcome-last-bite.css') }}">
-{% endblock %}
-{% block body_class %}bg-brand-bg text-pure-white font-body antialiased{% endblock %}
+{% block title %}Last Bite · Selamatkan makanan surplus{% endblock %}
+{% block body_class %}bg-brand-green-solid text-pure-white font-body antialiased{% endblock %}
 {% block content %}
-  <div class="relative w-full max-w-sm mx-auto min-h-[884px] overflow-hidden bg-brand-bg flex flex-col justify-between px-page-x py-gutter-xl">
+<div class="w-full max-w-sm md:max-w-2xl lg:max-w-6xl mx-auto min-h-screen flex flex-col justify-between px-page-x md:px-10 py-8 lg:py-12">
+  <span class="font-headline text-xl tracking-tight">Last Bite</span>
 
-    <svg class="food-pattern-layer absolute inset-0 w-full h-full pointer-events-none text-pure-white" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <pattern id="food-doodles" width="140" height="140" patternUnits="userSpaceOnUse">
-          <path d="M24 38 C24 22 40 14 50 14 C50 28 42 40 24 38 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path d="M24 38 L38 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
-          <path d="M84 28 C94 18 112 20 120 32 C110 40 94 40 84 28 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path d="M96 22 L94 34 M108 23 L106 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
-          <circle cx="34" cy="96" r="14" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
-          <path d="M34 82 C34 76 38 74 42 74" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
-          <circle cx="106" cy="98" r="15" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
-          <path d="M106 83 L106 113 M91 98 L121 98 M95 87 L117 109 M117 87 L95 109" fill="none" stroke="currentColor" stroke-width="1.2"></path>
-          <path d="M70 64 C70 76 70 86 70 96" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
-          <path d="M70 74 C62 72 58 66 60 60 C66 62 70 68 70 74 Z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
-          <path d="M70 82 C78 80 82 74 80 68 C74 70 70 76 70 82 Z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#food-doodles)"></rect>
-    </svg>
-
-    <div class="relative z-10 flex-1 flex flex-col items-center justify-center gap-gutter-xl pt-gutter-sm pb-12">
-      <header class="flex items-center justify-center">
-        <div class="w-64 h-64 rounded-full overflow-hidden bg-pure-white border border-border-subtle flex items-center justify-center">
-          <img src="{{ url_for('static', filename='images/welcome-last-bite/image_1.png') }}" alt="Top-down view of a fresh plated meal on a clean round white plate" class="w-full h-full object-cover plate-crop block">
-        </div>
-      </header>
-
-      <main class="flex flex-col items-center text-center gap-gutter-md">
-        <h1 class="font-headline text-headline-lg-mobile text-pure-white text-balance">
-          Rescue quality surplus food before it goes to waste.
-        </h1>
-        <p class="font-body text-body-md text-pure-white text-pretty max-w-xs">
-          Save closing-time meals from nearby stores at up to 50% off and support SDG 12.
-        </p>
-      </main>
+  <div class="flex-1 flex flex-col lg:flex-row lg:items-center lg:gap-16 items-center justify-center gap-8 py-8">
+    <div class="w-60 h-60 md:w-72 md:h-72 lg:w-[420px] lg:h-[420px] lg:order-2 shrink-0 rounded-full overflow-hidden bg-pure-white border-4 border-pure-white/20">
+      <img fetchpriority="high" decoding="async" src="{{ url_for('static', filename='images/welcome.webp') }}" alt="Hidangan segar di atas piring putih bulat" width="420" height="420" class="w-full h-full object-cover">
     </div>
-
-    <footer class="relative z-10 flex flex-col items-center gap-3 pt-gutter-md">
-      <a href="{{ url_for('buyer.explore') }}" class="w-full min-h-12 px-6 py-3.5 rounded-cta bg-pure-white text-ink-dark font-label text-label-lg inline-flex items-center justify-center hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pure-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-bg">
-        <span>Let's Explore</span>
-      </a>
-      <div class="flex items-center gap-4 text-label-sm">
-        <a href="{{ url_for('auth.sign_in') }}" class="vendor-link-soft underline underline-offset-4">Sign In</a>
-        <a href="{{ url_for('vendor.register') }}" class="vendor-link-soft underline underline-offset-4">Become a Partner</a>
+    <div class="flex flex-col items-center lg:items-start text-center lg:text-left gap-3 lg:flex-1 lg:order-1">
+      <h1 class="font-headline text-headline-lg-mobile md:text-4xl lg:text-5xl lg:leading-[1.1] text-pure-white text-balance">Selamatkan makanan surplus sebelum terbuang.</h1>
+      <p class="font-body text-body-md text-pure-white/90 text-pretty max-w-xs md:max-w-md">Beli makanan menjelang tutup dari toko terdekat dengan harga hemat dan dukung SDG 12.</p>
+      <div class="hidden lg:flex flex-col gap-3 pt-4 w-full max-w-xs">
+        <a href="{{ url_for('buyer.explore') }}" class="w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Mulai Jelajah</a>
       </div>
-    </footer>
+    </div>
   </div>
+
+  <footer class="flex flex-col items-center lg:items-start gap-3 lg:max-w-xs">
+    <a href="{{ url_for('buyer.explore') }}" class="lg:hidden w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Mulai Jelajah</a>
+    <div class="flex items-center gap-4 font-label text-label-sm">
+      <a href="{{ url_for('auth.sign_in') }}" class="underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Masuk</a>
+      <a href="{{ url_for('auth.partner_portal') }}" class="underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Portal Mitra</a>
+    </div>
+  </footer>
+</div>
 {% endblock %}

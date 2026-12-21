@@ -1,71 +1,49 @@
-{% extends "base.html" %}
-{% block title %}Merchant - Partner Registration{% endblock %}
-{% block page_css %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/merchant-partner-registration.css') }}">
-{% endblock %}
-{% block body_class %}bg-brand-green text-ink-dark font-body antialiased{% endblock %}
-{% block content %}
-  <div class="w-full max-w-sm mx-auto min-h-[884px] flex flex-col bg-brand-green">
-    <header class="relative h-[264px] bg-brand-green overflow-hidden shrink-0">
-      <img src="{{ url_for('static', filename='images/merchant-partner-registration/image_1.png') }}" alt="Woven bakery basket filled with croissants, sourdough, and green herbs" class="absolute inset-0 w-full h-full object-cover object-bottom">
-      <div class="relative z-30 px-page-x pt-5 flex items-center justify-between gap-3">
-        <a href="{{ url_for('auth.welcome') }}" aria-label="Go back" class="w-10 h-10 rounded-full bg-pure-white/20 hover:bg-pure-white/30 text-pure-white inline-flex items-center justify-center transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6"></path>
-          </svg>
-        </a>
-      </div>
-    </header>
-
-    <main class="relative z-10 -mt-8 flex-1 bg-pure-white rounded-t-sheet px-page-x pt-7 pb-6 flex flex-col justify-between gap-5">
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-1">
-          <h1 class="font-headline text-headline-sheet text-ink-dark">Join as a Partner</h1>
-          <p class="font-body text-body-sm text-muted-ink">List your closing-time surplus in minutes</p>
-        </div>
-
-        <form class="flex flex-col gap-3.5" method="post" action="{{ url_for('vendor.register') }}">
-          <div class="flex flex-col gap-1.5">
-            <label for="partner-business-name" class="font-label text-label-md text-ink-dark">Business Name</label>
-            <div class="flex items-center gap-3 p-2.5 pr-4 rounded-input bg-input-sage">
-              <input id="partner-business-name" name="business_name" type="text" required placeholder="Roti Cen Bakery" class="w-full p-0 bg-transparent border-0 text-body-md text-ink-dark placeholder:text-muted-ink focus:ring-0">
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="partner-food-category" class="font-label text-label-md text-ink-dark">Food Category</label>
-            <div class="relative flex items-center gap-3 p-2.5 pr-4 rounded-input bg-input-sage">
-              <select id="partner-food-category" name="food_category" data-has-value="false" class="w-full p-0 pr-6 bg-transparent border-0 text-body-md text-muted-ink focus:ring-0 appearance-none bg-none">
-                <option value="Bakery">Bakery</option>
-                <option value="Meals">Meals</option>
-                <option value="Drinks">Drinks</option>
-                <option value="Produce">Produce</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="partner-business-email" class="font-label text-label-md text-ink-dark">Business Email</label>
-            <div class="flex items-center gap-3 p-2.5 pr-4 rounded-input bg-input-sage">
-              <input id="partner-business-email" name="business_email" type="email" required value="{{ current_user.email if current_user else '' }}" placeholder="owner@business.com" class="w-full p-0 bg-transparent border-0 text-body-md text-ink-dark placeholder:text-muted-ink focus:ring-0">
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="partner-address" class="font-label text-label-md text-ink-dark">Store Address</label>
-            <div class="flex items-center gap-3 p-2.5 pr-4 rounded-input bg-input-sage">
-              <input id="partner-address" name="address" type="text" placeholder="Jl. Panglima Sudirman, Lumajang" class="w-full p-0 bg-transparent border-0 text-body-md text-ink-dark placeholder:text-muted-ink focus:ring-0">
-            </div>
-          </div>
-
-          <button type="submit" class="w-full h-12 mt-1 px-6 rounded-cta-pill bg-brand-green-btn hover:bg-brand-green-hover text-pure-white font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors">
-            <span>Submit Application</span>
-          </button>
-        </form>
-      </div>
-    </main>
+{% extends "auth/layout.html" %}
+{% from 'partials/forms.html' import field %}
+{% block title %}Daftar Mitra · Last Bite{% endblock %}
+{% block hero_img %}{{ url_for('static', filename='images/merchant.webp') }}{% endblock %}
+{% block back_url %}{{ url_for('auth.partner_portal') }}{% endblock %}
+{% block form_body %}
+  {% set f = form or {} %}
+  <div class="flex flex-col gap-1">
+    <span class="inline-flex self-start items-center px-2.5 py-1 rounded-full bg-soft-sage text-soft-sage-ink font-label text-label-xs">Portal Mitra</span>
+    <h1 class="font-headline text-headline-sheet text-ink-dark">{{ 'Ajukan Ulang Toko' if merchant else 'Gabung sebagai Mitra' }}</h1>
+    <p class="font-body text-body-sm text-muted-ink">{{ 'Perbaiki data tokomu lalu kirim ulang untuk ditinjau.' if merchant else 'Buat akun mitra dan ajukan tokomu. Kamu bisa masuk kapan saja untuk melihat statusnya.' }}</p>
   </div>
-{% endblock %}
-{% block page_js %}
-  <script src="{{ url_for('static', filename='js/pages/merchant-partner-registration.js') }}" defer></script>
+
+  {% if merchant and merchant.rejection_reason %}
+  <div class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">Alasan penolakan sebelumnya: {{ merchant.rejection_reason }}</div>
+  {% endif %}
+  {% if error %}<div role="alert" class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">{{ error }}</div>{% endif %}
+
+  <form class="flex flex-col gap-4" method="post" action="{{ url_for('vendor.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if not current_user %}
+      <p class="font-sans text-field-label text-ink-charcoal pt-1">Akun login</p>
+      {{ field('partner-email', 'email', 'Email', 'email', f.get('email'), 'owner@gmail.com', 'mail', hint='Email ini dipakai untuk masuk dan sebagai kontak tokomu. Format: nama@gmail.com atau nama@domain.com.', autocomplete='email', maxlength=180, validate='email') }}
+      {{ field('partner-password', 'password', 'Password', 'password', '', 'Minimal 8 karakter', 'lock', hint='Minimal 8 karakter.', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
+      {{ field('partner-confirm', 'confirm_password', 'Ulangi password', 'password', '', 'Ketik ulang password', 'lock', autocomplete='new-password', maxlength=128, validate='match:partner-password') }}
+      <hr class="border-0 border-t border-divider-hairline">
+      <p class="font-sans text-field-label text-ink-charcoal">Data toko</p>
+    {% endif %}
+
+    {{ field('partner-business-name', 'business_name', 'Nama usaha', 'text', f.get('business_name') or (merchant.business_name if merchant else ''), 'Roti Cen Bakery', 'store', maxlength=150) }}
+
+    <div class="flex flex-col gap-1.5">
+      <label for="partner-food-category" class="field-label">Kategori makanan</label>
+      {% set cur = f.get('food_category') or (merchant.food_category if merchant else 'Bakery') %}
+      <select id="partner-food-category" name="food_category" class="field">
+        {% for c in ['Bakery','Meals','Drinks','Produce'] %}<option value="{{ c }}" {{ 'selected' if c == cur }}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+
+    {{ field('partner-address', 'address', 'Alamat toko', 'text', f.get('address') or (merchant.address if merchant else ''), 'Jl. Panglima Sudirman, Lumajang', 'pin', required=False, maxlength=255) }}
+
+    <button type="submit" class="btn-olive mt-1">{{ 'Kirim Ulang Pengajuan' if merchant else 'Daftar & Ajukan Toko' }}</button>
+  </form>
+
+  {% if not current_user %}
+  <p class="text-center font-label text-label-sm text-muted-ink">Sudah punya akun mitra? <a href="{{ url_for('auth.sign_in', **{'as': 'partner'}) }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Masuk</a></p>
+  {% endif %}
 {% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/forms.html' import field %}
+{% block title %}Pengaturan Akun · Last Bite{% endblock %}
+{% block body_class %}bg-canvas-offwhite text-ink-charcoal font-sans antialiased{% endblock %}
+{% block content %}
+{% set home = url_for('admin.verifications') if user.role == 'admin' else (url_for('vendor.dashboard') if user.role == 'vendor' and user.merchant and user.merchant.is_approved else (url_for('vendor.pending') if user.role == 'vendor' else url_for('buyer.impact_profile'))) %}
+<div class="w-full max-w-sm md:max-w-xl mx-auto min-h-screen flex flex-col">
+  <header class="px-5 pt-5 pb-3 flex items-center gap-2 bg-pure-white border-b border-divider-hairline">
+    <a href="{{ home }}" aria-label="Kembali" class="w-9 h-9 -ml-2 rounded-sharp text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center">{{ icon('back', 'w-5 h-5', '2') }}</a>
+    <h1 class="font-sans text-nav-title text-ink-charcoal">Pengaturan Akun</h1>
+  </header>
+
+  <main class="flex-1 px-4 md:px-0 py-5 flex flex-col gap-4">
+    <section class="rounded-card bg-pure-white border border-border-hairline p-4 flex items-center gap-3">
+      <span class="w-12 h-12 rounded-full bg-olive-tint border border-border-hairline inline-flex items-center justify-center font-sans text-sm font-semibold text-olive-sage uppercase shrink-0">{{ (user.name or user.email)[:2] }}</span>
+      <div class="min-w-0"><p class="font-sans text-user-name text-ink-charcoal truncate">{{ user.name }}</p><p class="font-sans text-user-email text-muted-gray truncate">{{ user.email }} · {{ {'buyer':'Pembeli','vendor':'Mitra','admin':'Admin'}[user.role] }}</p></div>
+    </section>
+
+    <section class="rounded-card bg-pure-white border border-border-hairline p-4 flex flex-col gap-4" aria-labelledby="h-name">
+      <h2 id="h-name" class="font-sans text-card-title text-ink-charcoal">Nama</h2>
+      <form method="post" action="{{ url_for('account.change_name') }}" class="flex flex-col gap-3" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ field('acc-name', 'name', 'Nama tampilan', 'text', user.name, '', 'user', maxlength=120, minlength=2) }}
+        <button type="submit" class="btn-ghost">Simpan nama</button>
+      </form>
+    </section>
+
+    <section class="rounded-card bg-pure-white border border-border-hairline p-4 flex flex-col gap-4" aria-labelledby="h-email">
+      <div><h2 id="h-email" class="font-sans text-card-title text-ink-charcoal">Ganti email</h2><p class="field-hint mt-0.5">Demi keamanan, masukkan password saat ini untuk mengonfirmasi.</p></div>
+      <form method="post" action="{{ url_for('account.change_email') }}" class="flex flex-col gap-3" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ field('acc-new-email', 'new_email', 'Email baru', 'email', '', 'nama@gmail.com', 'mail', hint='Format: nama@gmail.com atau nama@domain.com.', autocomplete='email', maxlength=180, validate='email') }}
+        {{ field('acc-email-pw', 'current_password', 'Password saat ini', 'password', '', 'Password saat ini', 'lock', autocomplete='current-password', maxlength=128) }}
+        <button type="submit" class="btn-ghost">Ganti email</button>
+      </form>
+    </section>
+
+    <section class="rounded-card bg-pure-white border border-border-hairline p-4 flex flex-col gap-4" aria-labelledby="h-pw">
+      <div><h2 id="h-pw" class="font-sans text-card-title text-ink-charcoal">Ganti password</h2><p class="field-hint mt-0.5">Masukkan password saat ini, lalu password baru minimal 8 karakter.</p></div>
+      <form method="post" action="{{ url_for('account.change_password') }}" class="flex flex-col gap-3" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ field('acc-cur-pw', 'current_password', 'Password saat ini', 'password', '', 'Password saat ini', 'lock', autocomplete='current-password', maxlength=128) }}
+        {{ field('acc-new-pw', 'new_password', 'Password baru', 'password', '', 'Minimal 8 karakter', 'lock', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
+        {{ field('acc-confirm-pw', 'confirm_password', 'Ulangi password baru', 'password', '', 'Ketik ulang', 'lock', autocomplete='new-password', maxlength=128, validate='match:acc-new-pw') }}
+        <button type="submit" class="btn-ghost">Ganti password</button>
+      </form>
+    </section>
+
+    {% if user.role != 'admin' %}
+    <section class="rounded-card bg-pure-white border border-reject-border p-4 flex flex-col gap-4" aria-labelledby="h-danger">
+      <div class="flex items-center gap-2 text-reject-ink">{{ icon('alert', 'w-5 h-5') }}<h2 id="h-danger" class="font-sans text-card-title">Zona berbahaya</h2></div>
+
+      <details class="group rounded-sharp border border-border-hairline">
+        <summary class="cursor-pointer list-none px-3.5 py-3 flex items-center justify-between font-sans text-btn-sm text-ink-charcoal">Nonaktifkan akun<span class="text-muted-gray group-open:rotate-90 transition-transform">{{ icon('back', 'w-4 h-4 rotate-180') }}</span></summary>
+        <form method="post" action="{{ url_for('account.deactivate') }}" class="px-3.5 pb-3.5 flex flex-col gap-3" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="field-hint">Akunmu disembunyikan{% if user.role == 'vendor' %} dan produk tokomu tidak tampil{% endif %}. Datamu tetap aman, dan <strong>bisa diaktifkan lagi</strong> kapan saja dengan masuk kembali.</p>
+          {{ field('acc-deact-pw', 'current_password', 'Password saat ini', 'password', '', 'Konfirmasi dengan password', 'lock', autocomplete='current-password', maxlength=128) }}
+          <button type="submit" class="btn-ghost">Nonaktifkan akun</button>
+        </form>
+      </details>
+
+      <details class="group rounded-sharp border border-reject-border bg-reject-tint/40">
+        <summary class="cursor-pointer list-none px-3.5 py-3 flex items-center justify-between font-sans text-btn-sm text-reject-ink">Hapus akun permanen<span class="group-open:rotate-90 transition-transform">{{ icon('back', 'w-4 h-4 rotate-180') }}</span></summary>
+        <form method="post" action="{{ url_for('account.delete') }}" class="px-3.5 pb-3.5 flex flex-col gap-3" novalidate onsubmit="return confirm('Yakin hapus akun? Tindakan ini TIDAK BISA dibatalkan.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="rounded-sharp bg-pure-white border border-reject-border px-3 py-2.5 font-sans text-hint-sm text-reject-ink flex flex-col gap-1">
+            <strong>Peringatan: akun yang dihapus tidak dapat dipulihkan.</strong>
+            <span>Semua data dan riwayat reservasimu akan dihapus permanen{% if user.role == 'vendor' %}, reservasi aktif di tokomu dibatalkan, dan tokomu ditutup{% endif %}. Reservasi yang masih aktif akan dibatalkan.</span>
+          </div>
+          <label class="flex items-start gap-2.5 font-sans text-hint-sm text-ink-charcoal"><input type="checkbox" name="consent" value="1" class="mt-0.5 rounded-sm border-border-hairline text-reject-ink"><span>Saya mengerti bahwa akun saya akan dihapus selamanya dan tidak bisa dikembalikan.</span></label>
+          <div class="flex flex-col gap-1.5"><label for="acc-del-text" class="field-label">Ketik <span class="font-mono">{{ delete_phrase }}</span> untuk melanjutkan</label><input id="acc-del-text" name="confirm_text" type="text" autocomplete="off" autocapitalize="characters" class="field" placeholder="{{ delete_phrase }}"></div>
+          {{ field('acc-del-pw', 'current_password', 'Password saat ini', 'password', '', 'Konfirmasi dengan password', 'lock', autocomplete='current-password', maxlength=128) }}
+          <button type="submit" class="btn-reject">Hapus akun saya selamanya</button>
+        </form>
+      </details>
+    </section>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.logout') }}" class="pt-1">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-ghost gap-2">{{ icon('logout', 'w-4 h-4') }}Keluar</button>
+    </form>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+{% endblock %}

@@ -1,31 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#F7F8F7">
   <title>{% block title %}Last Bite{% endblock %}</title>
-  {% block fonts %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  {% endblock %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
-  {% block page_css %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="{% block body_class %}bg-canvas-offwhite text-ink-dark font-body antialiased{% endblock %}">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div class="flash-stack" role="status" aria-live="polite">
+      <div class="fixed top-3 inset-x-0 z-50 px-4 flex flex-col items-center gap-2 pointer-events-none" role="status" aria-live="polite">
         {% for category, message in messages %}
-          <div class="flash-msg flash-{{ category }}">
-            <span>{{ message }}</span>
-            <button type="button" class="flash-close" aria-label="Dismiss" onclick="this.parentElement.remove()">×</button>
+          <div class="pointer-events-auto w-full max-w-md flex items-start gap-3 rounded-card-sm border px-4 py-3 font-body text-body-sm shadow-sm
+            {{ 'bg-red-50 border-red-200 text-red-800' if category in ('error','danger') else ('bg-soft-sage border-brand-green/30 text-soft-sage-ink' if category == 'success' else 'bg-pure-white border-border-hairline text-ink-dark') }}">
+            <span class="flex-1">{{ message }}</span>
+            <button type="button" aria-label="Tutup" class="shrink-0 leading-none text-lg opacity-60 hover:opacity-100" onclick="this.closest('div').remove()">×</button>
           </div>
         {% endfor %}
       </div>
     {% endif %}
   {% endwith %}
-
   {% block content %}{% endblock %}
   {% block page_js %}{% endblock %}
 </body>

@@ -2,9 +2,22 @@ from datetime import datetime, timezone
 from models import Merchant, Order, OrderItem, Product, User, db
 
 
-def seed_database() -> None:
-    if User.query.first() is not None:
+def ensure_admin(email: str, password: str) -> None:
+    email = email.strip().lower()
+    user = User.query.filter_by(email=email).first()
+    if user is None:
+        user = User(name="Admin Last Bite", email=email, role="admin", location="Lumajang")
+        db.session.add(user)
+    user.role = "admin"
+    user.set_password(password)
+    db.session.commit()
+
+
+def seed_database(force: bool = False) -> None:
+    if User.query.first() is not None and not force:
         return
+    if User.query.filter_by(email="buyer@lastbite.id").first():
+        return  # data demo sudah ada
 
     buyer = User(name="Nadia Putri", email="buyer@lastbite.id", role="buyer", location="Lumajang")
     buyer.set_password("buyer123")
@@ -68,13 +81,13 @@ def seed_database() -> None:
         name="Assorted Croissant Box",
         category="Bakery",
         description="Freshly baked butter, almond, and chocolate croissants rescued before closing time.",
-        original_price=40,
-        rescue_price=18,
+        original_price=40000,
+        rescue_price=18000,
         stock_qty=3,
         weight_kg=0.45,
         pickup_start="20:00",
         pickup_end="21:30",
-        image_url="images/buyer-explore-home/image_1.png",
+        image_url="images/products/croissant.webp",
         is_active=True,
     )
     p2 = Product(
@@ -82,13 +95,13 @@ def seed_database() -> None:
         name="Pandan Sponge Box",
         category="Bakery",
         description="Soft aromatic pandan sponge cake slices baked earlier today.",
-        original_price=32,
-        rescue_price=15,
+        original_price=32000,
+        rescue_price=15000,
         stock_qty=4,
         weight_kg=0.40,
         pickup_start="19:30",
         pickup_end="21:00",
-        image_url="images/buyer-explore-home/image_2.png",
+        image_url="images/products/pandan.webp",
         is_active=True,
     )
     p3 = Product(
@@ -96,13 +109,13 @@ def seed_database() -> None:
         name="Sourdough Country Loaf",
         category="Bakery",
         description="Crusty naturally leavened sourdough loaf, great for toast or sandwiches.",
-        original_price=38,
-        rescue_price=19,
+        original_price=38000,
+        rescue_price=19000,
         stock_qty=2,
         weight_kg=0.55,
         pickup_start="20:00",
         pickup_end="21:30",
-        image_url="images/buyer-explore-home/image_3.png",
+        image_url="images/products/sourdough.webp",
         is_active=True,
     )
     p4 = Product(
@@ -110,13 +123,13 @@ def seed_database() -> None:
         name="Cold Brew Rescue Pack",
         category="Drinks",
         description="Two bottled small-batch cold brew coffees sealed fresh for tonight.",
-        original_price=36,
-        rescue_price=16,
+        original_price=36000,
+        rescue_price=16000,
         stock_qty=5,
         weight_kg=0.50,
         pickup_start="19:00",
         pickup_end="21:00",
-        image_url="images/buyer-explore-home/image_4.png",
+        image_url="images/products/coldbrew.webp",
         is_active=True,
     )
 
@@ -127,8 +140,8 @@ def seed_database() -> None:
         order_code="LB-2048",
         buyer_id=buyer.id,
         merchant_id=m_bakery.id,
-        total_price=33,
-        total_saved=39,
+        total_price=33000,
+        total_saved=39000,
         total_weight_kg=0.85,
         status="reserved",
         created_at=datetime.now(timezone.utc),
@@ -165,6 +178,5 @@ if __name__ == "__main__":
 
     app = create_app()
     with app.app_context():
-        db.create_all()
         seed_database()
         print("Database initialized and seeded successfully.")

@@ -1,11 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Vendor QR Scanner &amp; Cash Verification — Last Bite{% endblock %}
-{% block page_css %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/vendor-qr-scanner.css') }}">
-{% endblock %}
 {% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
 {% block content %}
-  <div class="w-full max-w-sm mx-auto min-h-[884px] bg-pure-white flex flex-col">
+  <div class="w-full max-w-sm md:max-w-xl mx-auto min-h-screen bg-pure-white flex flex-col">
     <header class="bg-viewfinder-black text-pure-white px-5 pt-4 pb-10 flex flex-col justify-between min-h-[420px]">
       <div class="relative flex items-center justify-center min-h-[36px]">
         <a href="{{ url_for('vendor.dashboard') }}" aria-label="Go back" class="absolute left-0 -ml-2 w-9 h-9 rounded-sharp text-pure-white hover:bg-viewfinder-hover inline-flex items-center justify-center transition-colors">
@@ -18,15 +15,19 @@
       </div>
 
       <div class="flex flex-col items-center justify-center my-auto gap-4 py-4">
-        <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 176 176" fill="none" aria-label="QR camera scan frame">
+        <div class="relative shrink-0" style="width:160px;height:160px">
+        <video id="scan-video" class="absolute inset-0 w-full h-full object-cover rounded-sharp hidden" playsinline muted></video>
+        <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 176 176" fill="none" aria-label="QR camera scan frame" class="absolute inset-0">
           <path d="M28 2H12C6.477 2 2 6.477 2 12V28" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"></path>
           <path d="M148 2H164C169.523 2 174 6.477 174 12V28" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"></path>
           <path d="M2 148V164C2 169.523 6.477 174 12 174H28" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"></path>
           <path d="M174 148V164C174 169.523 169.523 174 164 174H148" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"></path>
         </svg>
+        </div>
+        <button type="button" id="scan-start" class="h-9 px-4 rounded-sharp border border-pure-white text-pure-white font-sans text-btn-sm hidden">Buka Kamera</button>
 
         <form method="get" action="{{ url_for('vendor.scanner') }}" class="flex items-center gap-2 w-full">
-          <input type="text" name="code" value="{{ search_code }}" placeholder="Enter code e.g. LB-2048" class="flex-1 h-10 px-3 rounded-sharp bg-pure-white text-ink-charcoal font-sans text-body-sm">
+          <input type="text" name="code" value="{{ search_code }}" placeholder="Enter code e.g. LB-7K3QX9" autocapitalize="characters" autocomplete="off" maxlength="32" class="field flex-1 h-10 bg-pure-white">
           <button type="submit" class="h-10 px-4 rounded-sharp bg-olive-sage text-pure-white font-sans text-btn-sm">Find</button>
         </form>
       </div>
@@ -46,7 +47,7 @@
             {% for item in order.items %}
               <li class="flex items-center justify-between gap-3">
                 <span class="font-sans text-row-item text-ink-charcoal">{{ item.quantity }}x {{ item.product_name }}</span>
-                <span class="font-sans text-row-price text-ink-charcoal tabular-nums shrink-0">{{ item.subtotal }}k</span>
+                <span class="font-sans text-row-price text-ink-charcoal tabular-nums shrink-0">{{ item.subtotal|rp }}</span>
               </li>
             {% endfor %}
           </ul>
@@ -55,29 +56,52 @@
 
           <div class="pt-4 flex items-baseline justify-between gap-3">
             <span class="font-sans text-row-price text-ink-charcoal">Cash Due at Counter</span>
-            <span class="font-sans text-total-price text-ink-charcoal tabular-nums shrink-0">{{ order.total_price }}k</span>
+            <span class="font-sans text-total-price text-ink-charcoal tabular-nums shrink-0">{{ order.total_price|rp }}</span>
           </div>
         </div>
 
         {% if order.status == 'completed' %}
-          <div class="w-full h-12 rounded-sharp bg-soft-sage text-soft-sage-ink font-sans text-cta-label inline-flex items-center justify-center">
-            Cash Verified &amp; Completed
-          </div>
+          <div class="w-full h-12 rounded-sharp bg-soft-sage text-soft-sage-ink font-sans text-cta-label inline-flex items-center justify-center">Cash Verified &amp; Completed</div>
+        {% elif order.status != 'reserved' %}
+          <div class="w-full h-12 rounded-sharp bg-reject-tint text-reject-ink font-sans text-cta-label inline-flex items-center justify-center">Order {{ order.status|title }}</div>
         {% else %}
-          <form method="post" action="{{ url_for('vendor.scanner') }}">
-            <input type="hidden" name="order_code" value="{{ order.order_code }}">
-            <button type="submit" class="w-full h-12 px-5 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-cta-label inline-flex items-center justify-center transition-colors">
-              Confirm Cash Received
-            </button>
-          </form>
+          <div class="flex flex-col gap-2">
+            <form method="post" action="{{ url_for('vendor.scanner') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="order_code" value="{{ order.order_code }}">
+              <input type="hidden" name="action" value="complete">
+              <button type="submit" class="w-full h-12 px-5 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-cta-label inline-flex items-center justify-center transition-colors">Confirm Cash Received</button>
+            </form>
+            <form method="post" action="{{ url_for('vendor.scanner') }}" onsubmit="return confirm('Batalkan order ini dan kembalikan stok?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="order_code" value="{{ order.order_code }}">
+              <input type="hidden" name="action" value="cancel">
+              <button type="submit" class="w-full h-10 rounded-sharp border border-reject-border text-reject-ink hover:bg-reject-tint font-sans text-btn-sm">Cancel Order</button>
+            </form>
+          </div>
         {% endif %}
       {% else %}
-        <div class="empty-state">
-          <p class="font-sans text-row-title text-ink-charcoal">No orders found</p>
-          <p class="font-sans text-hint-sm text-muted-gray">Enter a valid pickup code like LB-2048.</p>
+        <div class="rounded-sharp border border-border-hairline p-6 text-center font-sans text-detail-row text-muted-gray">
+          <p class="font-sans text-row-title text-ink-charcoal">{{ 'No orders found' if search_code else 'Scan atau masukkan kode pickup' }}</p>
+          <p class="font-sans text-hint-sm text-muted-gray">Kode ada di QR Pickup Pass pembeli.</p>
         </div>
+        {% if waiting %}
+          <section class="flex flex-col gap-2">
+            <h3 class="font-sans text-section-title text-ink-charcoal">Menunggu diambil ({{ waiting|length }})</h3>
+            <ul class="flex flex-col gap-2">
+              {% for w in waiting %}
+                <li><a href="{{ url_for('vendor.scanner', code=w.order_code) }}" class="p-3 rounded-sharp border border-border-hairline flex items-center justify-between hover:bg-hover-subtle">
+                  <span class="font-sans text-row-item tabular-nums">#{{ w.order_code }}</span>
+                  <span class="font-sans text-row-price tabular-nums">{{ w.total_price|rp }}</span>
+                </a></li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
       {% endif %}
     </main>
   </div>
 {% endblock %}
-{% block page_js %}{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/pages/vendor-qr-scanner.js') }}" defer></script>
+{% endblock %}

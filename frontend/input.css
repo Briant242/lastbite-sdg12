@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-canvas-offwhite text-ink-dark font-body antialiased; }
+  /* Inputs: no focus ring / outline / glow, per design feedback. */
+  input, select, textarea,
+  input:focus, select:focus, textarea:focus,
+  [type='text']:focus, [type='email']:focus, [type='password']:focus,
+  [type='number']:focus, [type='time']:focus, [type='search']:focus, [type='tel']:focus {
+    outline: none !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+  }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
+  @media (max-width: 639px) { input, select, textarea { font-size: 16px; } }
+}
+@layer components {
+  .field { @apply block w-full h-11 px-3.5 rounded-sharp bg-surface-field border border-border-hairline font-sans text-field-input text-ink-charcoal placeholder:text-muted-gray/70 transition-colors; }
+  .field:focus { @apply bg-pure-white; }
+  .field-label { @apply font-sans text-field-label text-ink-charcoal; }
+  .field-hint { @apply font-sans text-hint-sm text-muted-gray; }
+  .field-error { @apply border-red-300 bg-red-50; }
+  .btn-olive { @apply w-full h-12 px-5 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-cta-label inline-flex items-center justify-center transition-colors disabled:opacity-50; }
+  .btn-ghost { @apply w-full h-12 px-5 rounded-sharp bg-pure-white border border-border-hairline text-ink-charcoal hover:bg-hover-subtle font-sans text-cta-label inline-flex items-center justify-center transition-colors; }
+  .btn-reject { @apply w-full h-12 px-5 rounded-sharp bg-pure-white border border-reject-border text-reject-ink hover:bg-reject-tint font-sans text-cta-label inline-flex items-center justify-center transition-colors; }
+  .btn { @apply inline-flex items-center justify-center gap-2 h-12 px-5 rounded-card-sm font-label text-label-md transition-colors; }
+  .btn-primary { @apply bg-brand-green-solid text-pure-white hover:bg-brand-green-hover; }
+  .btn-outline { @apply bg-pure-white text-ink-dark border border-border-hairline hover:border-brand-green-ink; }
+  .btn-danger { @apply bg-pure-white text-red-700 border border-red-200 hover:bg-red-50; }
+  .shell { @apply w-full max-w-sm mx-auto min-h-screen flex flex-col bg-canvas-offwhite md:max-w-3xl lg:max-w-6xl; }
+  .shell-narrow { @apply w-full max-w-sm mx-auto min-h-screen flex flex-col bg-canvas-offwhite md:max-w-lg md:my-0; }
+  .tap { -webkit-tap-highlight-color: transparent; }
+}
+
+summary::-webkit-details-marker { display: none; }
