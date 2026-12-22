@@ -11,7 +11,7 @@
     <div class="absolute inset-0 bg-gradient-to-b from-black/40 to-transparent"></div>
     <div class="relative z-10 px-5 pt-5 flex items-center justify-between">
       <a href="{% block back_url %}{{ url_for('auth.welcome') }}{% endblock %}" aria-label="Back" class="w-11 h-11 -ml-2 rounded-full inline-flex items-center justify-center text-pure-white hover:bg-black/20">{{ icon('back', 'w-5 h-5', '2') }}</a>
-      <span class="font-headline text-lg text-pure-white tracking-tight">Last Bite</span>
+      <img src="{{ url_for('static', filename='images/logo-white.webp') }}" alt="Last Bite" width="512" height="512" class="w-11 h-11 block shrink-0">
     </div>
   </header>
   <main class="relative z-10 -mt-6 lg:mt-0 flex-1 bg-pure-white rounded-t-sheet lg:rounded-none px-5 md:px-12 pt-7 pb-8 flex flex-col lg:justify-center lg:w-1/2">
