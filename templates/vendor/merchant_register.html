@@ -1,48 +1,38 @@
 {% extends "auth/layout.html" %}
 {% from 'partials/forms.html' import field %}
-{% block title %}Daftar Mitra · Last Bite{% endblock %}
+{% block title %}Register your store · Last Bite{% endblock %}
 {% block hero_img %}{{ url_for('static', filename='images/merchant.webp') }}{% endblock %}
 {% block back_url %}{{ url_for('auth.partner_portal') }}{% endblock %}
 {% block form_body %}
   {% set f = form or {} %}
   <div class="flex flex-col gap-1">
-    <h1 class="font-headline text-headline-sheet text-ink-dark">{{ 'Ajukan Ulang Toko' if merchant else 'Gabung sebagai Mitra' }}</h1>
-    <p class="font-body text-body-sm text-muted-ink">{{ 'Perbaiki data tokomu lalu kirim ulang untuk ditinjau.' if merchant else 'Buat akun mitra dan ajukan tokomu. Kamu bisa masuk kapan saja untuk melihat statusnya.' }}</p>
+    <h1 class="font-headline text-headline-sheet">{{ 'Apply again' if merchant else 'Become a vendor' }}</h1>
+    <p class="font-body text-body-sm text-muted-ink">{{ 'Fix your store details and send them for review.' if merchant else 'Create a vendor account and apply with your store. You can sign in any time to check the status.' }}</p>
   </div>
 
-  {% if merchant and merchant.rejection_reason %}
-  <div class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">Alasan penolakan sebelumnya: {{ merchant.rejection_reason }}</div>
-  {% endif %}
-  {% if error %}<div role="alert" class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">{{ error }}</div>{% endif %}
+  {% if merchant and merchant.rejection_reason %}<p class="alert">Last rejection reason: {{ merchant.rejection_reason }}</p>{% endif %}
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
 
   <form class="flex flex-col gap-4" method="post" action="{{ url_for('vendor.register') }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
     {% if not current_user %}
-      <p class="font-sans text-field-label text-ink-charcoal pt-1">Akun login</p>
-      {{ field('partner-email', 'email', 'Email', 'email', f.get('email'), 'owner@gmail.com', 'mail', hint='Email ini dipakai untuk masuk dan sebagai kontak tokomu. Format: nama@gmail.com atau nama@domain.com.', autocomplete='email', maxlength=180, validate='email') }}
-      {{ field('partner-password', 'password', 'Password', 'password', '', 'Minimal 8 karakter', 'lock', hint='Minimal 8 karakter.', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
-      {{ field('partner-confirm', 'confirm_password', 'Ulangi password', 'password', '', 'Ketik ulang password', 'lock', autocomplete='new-password', maxlength=128, validate='match:partner-password') }}
-      <hr class="border-0 border-t border-divider-hairline">
-      <p class="font-sans text-field-label text-ink-charcoal">Data toko</p>
+      {{ field('partner-email', 'email', 'Email', 'email', f.get('email'), 'owner@gmail.com', 'mail', hint='Used to sign in and as your store contact.', autocomplete='email', maxlength=180, validate='email') }}
+      {{ field('partner-password', 'password', 'Password', 'password', '', 'At least 8 characters', 'lock', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
+      {{ field('partner-confirm', 'confirm_password', 'Repeat password', 'password', '', 'Type it again', 'lock', autocomplete='new-password', maxlength=128, validate='match:partner-password') }}
     {% endif %}
-
-    {{ field('partner-business-name', 'business_name', 'Nama usaha', 'text', f.get('business_name') or (merchant.business_name if merchant else ''), 'Roti Cen Bakery', 'store', maxlength=150) }}
-
+    {{ field('partner-business-name', 'business_name', 'Store name', 'text', f.get('business_name') or (merchant.business_name if merchant else ''), 'Roti Cen Bakery', 'store', maxlength=150) }}
     <div class="flex flex-col gap-1.5">
-      <label for="partner-food-category" class="field-label">Kategori makanan</label>
+      <label for="partner-food-category" class="field-label">Food category</label>
       {% set cur = f.get('food_category') or (merchant.food_category if merchant else 'Bakery') %}
       <select id="partner-food-category" name="food_category" class="field">
         {% for c in ['Bakery','Meals','Drinks','Produce'] %}<option value="{{ c }}" {{ 'selected' if c == cur }}>{{ c }}</option>{% endfor %}
       </select>
     </div>
-
-    {{ field('partner-address', 'address', 'Alamat toko', 'text', f.get('address') or (merchant.address if merchant else ''), 'Jl. Panglima Sudirman, Lumajang', 'pin', required=False, maxlength=255) }}
-
-    <button type="submit" class="btn-olive mt-1">{{ 'Kirim Ulang Pengajuan' if merchant else 'Daftar & Ajukan Toko' }}</button>
+    {{ field('partner-address', 'address', 'Store address', 'text', f.get('address') or (merchant.address if merchant else ''), 'Jl. Panglima Sudirman, Lumajang', 'pin', required=False, maxlength=255) }}
+    <button type="submit" class="btn btn-primary btn-block mt-1">{{ 'Send again' if merchant else 'Create account and apply' }}</button>
   </form>
 
   {% if not current_user %}
-  <p class="text-center font-label text-label-sm text-muted-ink">Sudah punya akun mitra? <a href="{{ url_for('auth.sign_in', **{'as': 'partner'}) }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Masuk</a></p>
+  <p class="text-center font-label text-label-sm text-muted-ink">Already a vendor? <a href="{{ url_for('auth.sign_in', **{'as': 'partner'}) }}" class="text-link">Sign in</a></p>
   {% endif %}
 {% endblock %}

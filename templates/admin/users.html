@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Users · Last Bite{% endblock %}
+{% block nav %}{% with active_tab = 'users' %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
+{% block content %}
+<main class="page page-narrow">
+  <header><h1 class="page-title">Users</h1><p class="field-hint">For a forgotten password, create a link and send it to the person yourself. It works once, for {{ minutes }} minutes. Check that you are talking to the account owner first.</p></header>
+
+  {% if link %}
+  <section class="rounded-card border border-brand-green bg-soft-sage p-4 flex flex-col gap-2" aria-label="Reset link">
+    <p class="font-label text-label-md text-soft-sage-ink">Reset link for {{ link_user.email }}. It is shown only now.</p>
+    <input id="reset-link" type="text" readonly value="{{ link }}" aria-label="Reset link" class="field" onfocus="this.select()">
+    <button type="button" class="btn btn-primary" onclick="var b=this,i=document.getElementById('reset-link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value).then(function(){b.textContent='Copied';});">Copy link</button>
+  </section>
+  {% endif %}
+
+  <form method="get" action="{{ url_for('admin.users') }}" role="search" class="flex gap-2">
+    <input type="search" name="q" value="{{ search_query }}" placeholder="Search by name or email" aria-label="Search users" class="field flex-1">
+    <button type="submit" class="btn btn-outline h-12">Search</button>
+  </form>
+
+  <ul class="panel px-4 divide-y divide-border-subtle">
+    {% for u in users %}
+    <li class="py-3 flex items-center justify-between gap-3">
+      <span class="min-w-0 flex flex-col"><span class="font-label text-row-title truncate">{{ u.name }}</span><span class="font-body text-row-meta text-muted-ink truncate">{{ u.email }} · {{ u.role|title }}{{ ' · deactivated' if not u.is_active }}</span></span>
+      <form method="post" action="{{ url_for('admin.reset_link', user_id=u.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline">Reset link</button>
+      </form>
+    </li>
+    {% else %}
+    <li class="py-8 text-center font-body text-body-sm text-muted-ink">No users match.</li>
+    {% endfor %}
+  </ul>
+</main>
+{% endblock %}

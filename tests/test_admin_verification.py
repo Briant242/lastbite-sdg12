@@ -12,10 +12,10 @@ def act(admin, mid, action, **extra):
 
 def test_rejected_cannot_be_approved_directly(world, client):
     admin = client().login("admin@t.id")
-    assert act(admin, world.mc_id, "reject", reason="Dokumen tidak lengkap").status_code == 302
+    assert act(admin, world.mc_id, "reject", reason="Missing documents").status_code == 302
     assert status(world.mc_id) == "rejected"
 
-    r = act(admin, world.mc_id, "approve")  # inti bug yang dilaporkan
+    r = act(admin, world.mc_id, "approve")  # the originally reported bug
     assert r.status_code == 302
     assert status(world.mc_id) == "rejected"
 
@@ -69,12 +69,12 @@ def test_ui_shows_buttons_only_for_valid_actions(world, client):
     html = admin.get("/admin/verifications?status=rejected").get_data(as_text=True)
     assert 'value="approve"' not in html and 'value="reopen"' in html
     html = admin.get("/admin/verifications?status=pending").get_data(as_text=True)
-    assert 'value="approve"' not in html or "Toko C" not in html  # C sudah rejected
+    assert 'value="approve"' not in html or "Store C" not in html  # C is already rejected
 
 
 def test_reject_revokes_everything_for_that_merchant(world, client):
     admin = client().login("admin@t.id")
-    act(admin, world.ma_id, "reopen")  # approved -> pending (cabut)
+    act(admin, world.ma_id, "reopen")  # approved -> pending (revoke)
     act(admin, world.ma_id, "reject", reason="Pelanggaran")
     buyer = client().login("b1@t.id")
     assert buyer.get(f"/food/{world.pa_id}").status_code == 404

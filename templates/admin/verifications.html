@@ -1,68 +1,48 @@
 {% extends "base.html" %}
-{% from 'partials/icons.html' import icon %}
-{% block title %}Verifikasi Mitra · Last Bite{% endblock %}
-{% block body_class %}bg-canvas-soft text-ink-charcoal font-sans antialiased{% endblock %}
+{% block title %}Store approvals · Last Bite{% endblock %}
+{% block nav %}{% with active_tab = 'verify' %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-sm md:max-w-3xl lg:max-w-5xl mx-auto min-h-screen bg-canvas-soft flex flex-col">
-  <header class="px-4 md:px-8 pt-5 pb-3 bg-pure-white flex items-center justify-between gap-3">
-    <h1 class="font-sans text-nav-title text-ink-charcoal">Persetujuan Mitra</h1>
-    <div class="flex items-center gap-2 shrink-0">
-      <span class="px-2.5 py-1 rounded-sharp bg-canvas-soft border border-border-hairline font-sans text-badge-sm text-muted-gray">Admin</span>
-      <a href="{{ url_for('account.settings') }}" aria-label="Pengaturan akun" class="w-8 h-8 rounded-sharp text-muted-gray hover:text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center">{{ icon('settings', 'w-[18px] h-[18px]') }}</a>
-      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Keluar" class="w-8 h-8 rounded-sharp text-muted-gray hover:text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center">{{ icon('logout', 'w-[18px] h-[18px]') }}</button></form>
-    </div>
-  </header>
-
-  <div class="px-4 md:px-8 pb-3 bg-pure-white border-b border-divider-hairline">
-    <div class="p-1 rounded-sharp bg-canvas-soft border border-border-hairline grid grid-cols-3 gap-1 md:max-w-md" role="tablist" aria-label="Filter status">
-      {% for tab, label in [('pending','Pending'),('approved','Disetujui'),('rejected','Ditolak')] %}
-      <a role="tab" aria-selected="{{ 'true' if status_filter == tab else 'false' }}" href="{{ url_for('admin.verifications', status=tab) }}" class="h-9 rounded-tab font-sans text-tab-label inline-flex items-center justify-center transition-colors {{ 'bg-pure-white border border-border-hairline text-ink-charcoal' if status_filter == tab else 'text-muted-gray hover:text-ink-charcoal' }}">{{ label }} ({{ counts[tab] }})</a>
-      {% endfor %}
-    </div>
+<main class="page">
+  <h1 class="page-title">Store approvals</h1>
+  <div class="p-1 rounded-full bg-pure-white border border-border-hairline grid grid-cols-3 gap-1 md:max-w-md" aria-label="Filter by status">
+    {% for tab, label in [('pending','Pending'),('approved','Approved'),('rejected','Rejected')] %}
+    <a {% if status_filter == tab %}aria-current="page"{% endif %} href="{{ url_for('admin.verifications', status=tab) }}" class="press h-11 rounded-full font-label text-label-md inline-flex items-center justify-center {{ 'bg-brand-green-solid text-pure-white' if status_filter == tab else 'text-muted-ink hover:text-ink-dark' }}">{{ label }} ({{ counts[tab] }})</a>
+    {% endfor %}
   </div>
 
-  <main class="flex-1 px-4 md:px-8 py-4 grid gap-3 md:grid-cols-2 content-start">
+  <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3 items-start">
     {% for m in merchants %}
-    <article class="rounded-card bg-pure-white border border-border-hairline p-4 flex flex-col gap-4">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2 class="font-sans text-card-title text-ink-charcoal">{{ m.business_name }}</h2>
-        <span class="font-sans text-card-sub text-muted-gray shrink-0">{{ m.food_category }}</span>
+    <article class="panel p-4 flex flex-col gap-3">
+      <div>
+        <h2 class="font-headline text-card-title">{{ m.business_name }}</h2>
+        <p class="font-body text-body-sm text-muted-ink">{{ m.food_category }}</p>
+        <p class="font-body text-body-sm break-all">{{ m.business_email }}</p>
+        <p class="font-body text-body-sm">{{ m.address }}</p>
       </div>
-      <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2.5 text-muted-gray">{{ icon('mail', 'w-4 h-4 shrink-0') }}<span class="font-sans text-detail-row text-ink-charcoal break-all">{{ m.business_email }}</span></div>
-        <div class="flex items-start gap-2.5 text-muted-gray"><span class="mt-0.5">{{ icon('pin', 'w-4 h-4 shrink-0') }}</span><span class="font-sans text-detail-row text-ink-charcoal text-pretty">{{ m.address }}</span></div>
-      </div>
-
       {% if m.status == 'pending' %}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}" class="flex flex-col gap-2 order-1">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reject"><input type="hidden" name="return_status" value="{{ status_filter }}">
-          <input type="text" name="reason" required maxlength="255" placeholder="Alasan penolakan (wajib)" class="field h-10">
-          <button type="submit" class="h-11 px-3 rounded-sharp bg-pure-white border border-reject-border text-reject-ink hover:bg-reject-tint font-sans text-badge-sm inline-flex items-center justify-center transition-colors">Tolak</button>
-        </form>
-        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}" class="sm:self-end order-2">
+        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="approve"><input type="hidden" name="return_status" value="{{ status_filter }}">
-          <button type="submit" class="w-full h-11 px-2 rounded-sharp bg-olive-sage hover:bg-olive-sage-dark text-pure-white font-sans text-badge-sm inline-flex items-center justify-center transition-colors">Setujui</button>
+          <button type="submit" class="btn btn-primary btn-block">Approve</button>
         </form>
-      </div>
+        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}" class="flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reject"><input type="hidden" name="return_status" value="{{ status_filter }}">
+          <input type="text" name="reason" required maxlength="255" placeholder="Reason (required)" aria-label="Rejection reason for {{ m.business_name }}" class="field flex-1 min-w-0">
+          <button type="submit" class="btn btn-danger">Reject</button>
+        </form>
       {% else %}
-      <div class="flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-3">
-          <span class="font-sans text-badge-sm {{ 'text-olive-sage' if m.status == 'approved' else 'text-reject-ink' }}">{{ 'Disetujui' if m.status == 'approved' else 'Ditolak' }}{% if m.reviewed_by %} oleh {{ m.reviewed_by.name }}{% endif %}</span>
-          {% if m.reviewed_at %}<span class="font-sans text-coord-sm text-muted-gray tabular-nums">{{ m.reviewed_at.strftime('%d %b %Y') }}</span>{% endif %}
-        </div>
-        {% if m.rejection_reason %}<p class="font-sans text-detail-row text-muted-gray">Alasan: {{ m.rejection_reason }}</p>{% endif %}
-        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}" onsubmit="return confirm('Kembalikan ke Pending untuk ditinjau ulang?');">
+        <p class="font-label text-label-md {{ 'text-brand-green-ink' if m.status == 'approved' else 'text-reject-ink' }}">{{ 'Approved' if m.status == 'approved' else 'Rejected' }}{% if m.reviewed_by %} by {{ m.reviewed_by.name }}{% endif %}{% if m.reviewed_at %} on {{ m.reviewed_at|localtime('%d %b %Y') }}{% endif %}</p>
+        {% if m.rejection_reason %}<p class="font-body text-body-sm text-muted-ink">Reason: {{ m.rejection_reason }}</p>{% endif %}
+        {% if not m.deleted_at %}
+        <form method="post" action="{{ url_for('admin.verify_action', merchant_id=m.id) }}" onsubmit="return confirm('Send back to Pending for review?{{ ' Open reservations at this store will be cancelled.' if m.status == 'approved' }}')">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reopen"><input type="hidden" name="return_status" value="{{ status_filter }}">
-          <button type="submit" class="w-full h-11 px-3 rounded-sharp bg-pure-white border border-border-hairline text-ink-charcoal hover:bg-hover-subtle font-sans text-badge-sm transition-colors">{{ 'Tinjau ulang (ke Pending)' if m.status == 'approved' else 'Buka ulang (ke Pending)' }}</button>
+          <button type="submit" class="btn btn-outline btn-block">Send back to Pending</button>
         </form>
-      </div>
+        {% endif %}
       {% endif %}
     </article>
     {% else %}
-    <p class="md:col-span-2 text-center font-sans text-detail-row text-muted-gray py-12">Tidak ada pengajuan di tab ini.</p>
+    <p class="panel md:col-span-2 lg:col-span-3 text-center font-body text-body-sm text-muted-ink py-12">No {{ status_filter }} applications.</p>
     {% endfor %}
-  </main>
-  {% with active_tab = 'verify' %}{% include 'partials/role_nav.html' %}{% endwith %}
-</div>
+  </div>
+</main>
 {% endblock %}

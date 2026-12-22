@@ -12,29 +12,29 @@ class ValidationError(ValueError):
 
 
 def is_valid_email(value: str) -> bool:
-    """Format email yang wajar: nama@domain.tld (mis. nama@gmail.com), tanpa spasi / titik ganda."""
+    """A sensible address: name@domain.tld, no spaces or double dots."""
     return bool(value) and len(value) <= 180 and ".." not in value and bool(_EMAIL_RE.match(value))
 
 
-EMAIL_HINT = "Gunakan email aktif dengan format nama@gmail.com atau nama@domain.com."
+EMAIL_HINT = "Use an active address such as name@gmail.com or name@domain.com."
 
 
 def email_error(value: str) -> str | None:
     if not value:
-        return "Email wajib diisi."
-    return None if is_valid_email(value) else "Format email belum benar. " + EMAIL_HINT
+        return "Email is required."
+    return None if is_valid_email(value) else "That email format is not valid. " + EMAIL_HINT
 
 
 def password_error(password: str, minimum: int = 8, maximum: int = 128) -> str | None:
     if len(password) < minimum:
-        return f"Password minimal {minimum} karakter."
+        return f"Password must be at least {minimum} characters."
     if len(password) > maximum:
-        return "Password terlalu panjang."
+        return "Password is too long."
     return None
 
 
 def safe_next_url(target: str) -> str:
-    """Hanya izinkan path internal ("/xxx"). Tolak //evil.com, /\\evil.com, URL absolut."""
+    """Only allow internal paths ("/xxx"). Rejects //evil.com, /\\evil.com and absolute URLs."""
     if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
         return ""
     parsed = urlparse(target)
@@ -44,13 +44,13 @@ def safe_next_url(target: str) -> str:
 
 
 def parse_int(raw, field: str, minimum: int = 0, maximum: int = 10_000_000) -> int:
-    """Parse bilangan bulat; titik/koma pemisah ribuan ("18.000") diabaikan."""
+    """Parse a whole number; thousands separators ("18,000" or "18.000") are ignored."""
     text = re.sub(r"[.,\s]", "", str(raw if raw is not None else ""))
     if not re.fullmatch(r"-?\d+", text):
-        raise ValidationError(f"{field} harus berupa angka.")
+        raise ValidationError(f"{field} must be a number.")
     value = int(text)
     if value < minimum or value > maximum:
-        raise ValidationError(f"{field} harus antara {minimum} dan {maximum}.")
+        raise ValidationError(f"{field} must be between {minimum:,} and {maximum:,}.")
     return value
 
 
@@ -58,22 +58,22 @@ def parse_float(raw, field: str, minimum: float, maximum: float) -> float:
     try:
         value = float(str(raw).replace(",", "."))
     except (TypeError, ValueError):
-        raise ValidationError(f"{field} harus berupa angka.")
+        raise ValidationError(f"{field} must be a number.")
     if not (minimum <= value <= maximum):
-        raise ValidationError(f"{field} harus antara {minimum} dan {maximum}.")
+        raise ValidationError(f"{field} must be between {minimum} and {maximum}.")
     return value
 
 
 def parse_time(raw, field: str) -> str:
     value = str(raw or "").strip()
     if not _TIME_RE.match(value):
-        raise ValidationError(f"{field} harus berformat JJ:MM (mis. 20:00).")
+        raise ValidationError(f"{field} must be a time such as 20:00.")
     return value
 
 
 def rupiah(value) -> str:
-    """18000 -> 'Rp 18.000' (dipakai sebagai Jinja filter)."""
+    """18000 -> 'Rp 18,000' (Jinja filter)."""
     try:
-        return "Rp " + f"{int(value):,}".replace(",", ".")
+        return f"Rp {int(value):,}"
     except (TypeError, ValueError):
         return "Rp 0"

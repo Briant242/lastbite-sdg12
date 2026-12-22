@@ -1,7 +1,9 @@
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
-from models import Merchant, Order, Product, User, db, utcnow
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+
+from clock import now_hhmm, now_local, today, utcnow
 from images import ImageError, process_upload
-from routes import login_required, vendor_required
+from models import Merchant, Order, OrderItem, Product, User, db
+from routes import login_required, start_session, vendor_required
 from services import cancel_order, complete_order, expire_stale_orders
 from utils import ValidationError, email_error, parse_float, parse_int, parse_time, password_error
 
@@ -15,22 +17,23 @@ def _category(raw: str, default: str = "Bakery") -> str:
     return value if value in CATEGORIES else default
 
 
-# ---------------------------------------------------------------- registrasi
+# ---------------------------------------------------------------- registration
 @vendor_bp.route("/merchant/register", methods=["GET", "POST"])
 def register():
-    """Pendaftaran mitra. Tamu langsung membuat akun (email + password) sekaligus mengajukan toko,
-    sehingga bisa masuk kapan saja untuk melihat status. Pembeli yang sudah login cukup mengisi data toko."""
+    """Store registration. Guests create the account and apply in one step, so they can sign in
+    later to check the status. Signed-in buyers only fill in the store details."""
     user = g.current_user
     merchant = user.merchant if user else None
     if user and user.role == "admin":
-        flash("Akun admin tidak bisa mendaftarkan toko.", "error")
+        flash("Admin accounts cannot register a store.", "error")
         return redirect(url_for("admin.verifications"))
-    # toko yang masih pending/approved tidak perlu daftar ulang; yang rejected boleh ajukan ulang
+    # pending or approved stores do not re-register; rejected ones may re-apply
     if merchant is not None and merchant.status != "rejected":
         return redirect(url_for("vendor.pending"))
 
     def render(error=None, status=200):
-        return render_template("vendor/merchant_register.html", merchant=merchant, error=error, form=request.form), status
+        return render_template("vendor/merchant_register.html", merchant=merchant, error=error,
+                               form=request.form), status
 
     if request.method == "POST":
         business_name = " ".join(request.form.get("business_name", "").split())[:150]
@@ -39,15 +42,16 @@ def register():
 
         error = None
         if len(business_name) < 2:
-            error = "Nama usaha wajib diisi (minimal 2 karakter)."
+            error = "Enter a store name of at least 2 characters."
 
         if user is None and not error:
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
             error = (email_error(email) or password_error(password)
-                     or (None if password == request.form.get("confirm_password", "") else "Konfirmasi password tidak sama."))
+                     or (None if password == request.form.get("confirm_password", "")
+                         else "The passwords do not match."))
             if not error and User.query.filter_by(email=email).first():
-                error = "Email ini sudah terdaftar. Silakan masuk sebagai mitra, atau gunakan email lain."
+                error = "That email is already registered. Sign in as a vendor, or use another email."
             if not error:
                 user = User(name=request.form.get("owner_name", "").strip()[:120] or business_name,
                             email=email, role="vendor")
@@ -58,12 +62,11 @@ def register():
             db.session.rollback()
             return render(error, 400)
 
-        contact_email = user.email
         if merchant is None:
-            merchant = Merchant(owner_id=user.id, business_name=business_name, business_email=contact_email,
+            merchant = Merchant(owner_id=user.id, business_name=business_name, business_email=user.email,
                                 address=address, food_category=food_category, status="pending")
             db.session.add(merchant)
-        else:  # ajukan ulang setelah ditolak
+        else:  # re-apply after a rejection
             merchant.business_name = business_name
             merchant.address = address
             merchant.food_category = food_category
@@ -72,10 +75,8 @@ def register():
         if user.role == "buyer":
             user.role = "vendor"
         db.session.commit()
-        session.clear()
-        session["user_id"] = user.id
-        session.permanent = True
-        flash("Pengajuan terkirim! Masuk kapan saja dengan email dan password-mu untuk melihat statusnya.", "success")
+        start_session(user)
+        flash("Application sent. Sign in any time to check its status.", "success")
         return redirect(url_for("vendor.pending"))
 
     return render()
@@ -97,71 +98,137 @@ def pending():
 @vendor_required
 def dashboard():
     merchant = g.merchant
-    products = Product.query.filter_by(merchant_id=merchant.id).order_by(Product.created_at.desc()).all()
-    active_count = sum(1 for p in products if p.is_active and p.stock_qty > 0)
     expire_stale_orders()
-    month_start = utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    products = (Product.query.filter_by(merchant_id=merchant.id).filter(Product.deleted_at.is_(None))
+                .order_by(Product.created_at.desc()).all())
+    month_start = now_local().replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(utcnow().tzinfo)
     month_kg = db.session.query(db.func.coalesce(db.func.sum(Order.total_weight_kg), 0.0)).filter(
         Order.merchant_id == merchant.id, Order.status == "completed", Order.completed_at >= month_start).scalar()
     waiting = Order.query.filter_by(merchant_id=merchant.id, status="reserved").count()
-    return render_template("vendor/dashboard.html", merchant=merchant, products=products, active_count=active_count,
-                           month_kg=round(month_kg or 0, 2), waiting=waiting)
+    return render_template(
+        "vendor/dashboard.html", merchant=merchant,
+        live=[p for p in products if p.is_listing_open], ended=[p for p in products if not p.is_listing_open],
+        active_count=sum(1 for p in products if p.is_available), month_kg=round(month_kg or 0, 2), waiting=waiting,
+    )
+
+
+def _product_fields(form) -> dict:
+    """Validate the add/edit form. Raises ValidationError."""
+    name = form.get("name", "").strip()[:150]
+    if not name:
+        raise ValidationError("Enter a product name.")
+    original_price = parse_int(form.get("original_price"), "Normal price", 1000, 10_000_000)
+    rescue_price = parse_int(form.get("rescue_price"), "Rescue price", 500, 10_000_000)
+    if rescue_price >= original_price:
+        raise ValidationError("The rescue price must be lower than the normal price.")
+    fields = dict(
+        name=name, category=_category(form.get("category")),
+        description=form.get("description", "").strip()[:1000],
+        original_price=original_price, rescue_price=rescue_price,
+        stock_qty=parse_int(form.get("stock_qty"), "Stock", 0, 9999),
+        weight_kg=parse_float(form.get("weight_kg"), "Weight", 0.05, 50),
+        pickup_start=parse_time(form.get("pickup_start", "20:00"), "Start time"),
+        pickup_end=parse_time(form.get("pickup_end", "21:30"), "End time"),
+    )
+    if fields["pickup_end"] <= fields["pickup_start"]:
+        raise ValidationError("The end time must be after the start time.")
+    photo = request.files.get("photo")
+    if photo and photo.filename:
+        try:
+            fields["image_data"], fields["image_hash"] = process_upload(photo)
+        except ImageError as exc:
+            raise ValidationError(str(exc))
+    return fields
+
+
+def _product_form(product=None, form=None, status=200):
+    if form is None:
+        form = {} if product is None else {
+            "name": product.name, "category": product.category, "description": product.description,
+            "original_price": product.original_price, "rescue_price": product.rescue_price,
+            "stock_qty": product.stock_qty, "weight_kg": product.weight_kg,
+            "pickup_start": product.pickup_start, "pickup_end": product.pickup_end,
+        }
+    return render_template("vendor/product_form.html", product=product, form=form), status
 
 
 @vendor_bp.route("/vendor/products/new", methods=["GET", "POST"])
 @vendor_required
 def add_product():
-    merchant = g.merchant
-    if request.method == "POST":
-        form = request.form
-        try:
-            name = form.get("name", "").strip()[:150]
-            if not name:
-                raise ValidationError("Nama produk wajib diisi.")
-            original_price = parse_int(form.get("original_price"), "Harga normal", 1000, 10_000_000)
-            rescue_price = parse_int(form.get("rescue_price"), "Harga rescue", 500, 10_000_000)
-            if rescue_price >= original_price:
-                raise ValidationError("Harga rescue harus lebih murah dari harga normal.")
-            stock_qty = parse_int(form.get("stock_qty"), "Stok", 1, 9999)
-            weight_kg = parse_float(form.get("weight_kg"), "Berat", 0.05, 50)
-            pickup_start = parse_time(form.get("pickup_start", "20:00"), "Jam mulai")
-            pickup_end = parse_time(form.get("pickup_end", "21:30"), "Jam selesai")
-            if pickup_end <= pickup_start:
-                raise ValidationError("Jam selesai harus setelah jam mulai.")
+    if request.method != "POST":
+        return _product_form()
+    try:
+        fields = _product_fields(request.form)
+        if fields["stock_qty"] < 1:
+            raise ValidationError("Stock must be at least 1.")
+        if fields["pickup_end"] < now_hhmm():
+            raise ValidationError("That pickup end time has already passed today.")
+    except ValidationError as exc:
+        flash(str(exc), "error")
+        return _product_form(form=request.form, status=400)
 
-            image_data = image_hash = None
-            photo = request.files.get("photo")
-            if photo and photo.filename:
-                try:
-                    image_data, image_hash = process_upload(photo)
-                except ImageError as exc:
-                    raise ValidationError(str(exc))
-        except ValidationError as exc:
-            flash(str(exc), "error")
-            return render_template("vendor/add_product.html", merchant=merchant, form=form), 400
-
-        product = Product(
-            merchant_id=merchant.id, name=name, category=_category(form.get("category")),
-            description=form.get("description", "").strip()[:1000],
-            original_price=original_price, rescue_price=rescue_price, stock_qty=stock_qty,
-            weight_kg=weight_kg, pickup_start=pickup_start, pickup_end=pickup_end,
-            image_url="images/products/croissant.webp", image_data=image_data, image_hash=image_hash,
-            is_active=True,
-        )
-        db.session.add(product)
-        db.session.commit()
-        flash(f"Published '{product.name}' successfully.", "success")
-        return redirect(url_for("vendor.dashboard"))
-
-    return render_template("vendor/add_product.html", merchant=merchant, form={})
+    product = Product(merchant_id=g.merchant.id, is_active=True, listed_on=today(), **fields)
+    db.session.add(product)
+    db.session.commit()
+    flash(f"Published '{product.name}' for today.", "success")
+    return redirect(url_for("vendor.dashboard"))
 
 
 def _own_product_or_404(product_id: int) -> Product:
     product = db.get_or_404(Product, product_id)
-    if product.merchant_id != g.merchant.id:
-        # 404, bukan 403, supaya ID produk toko lain tidak bisa diprobe
-        abort(404)
+    if product.merchant_id != g.merchant.id or product.deleted_at is not None:
+        abort(404)  # 404, not 403, so other stores' ids cannot be probed
     return product
+
+
+@vendor_bp.route("/vendor/products/<int:product_id>/edit", methods=["GET", "POST"])
+@vendor_required
+def edit_product(product_id: int):
+    product = _own_product_or_404(product_id)
+    if request.method != "POST":
+        return _product_form(product)
+    try:
+        fields = _product_fields(request.form)
+    except ValidationError as exc:
+        flash(str(exc), "error")
+        return _product_form(product, request.form, 400)
+    for key, value in fields.items():
+        setattr(product, key, value)
+    db.session.commit()
+    flash(f"Saved '{product.name}'.", "success")
+    return redirect(url_for("vendor.dashboard"))
+
+
+@vendor_bp.route("/vendor/products/<int:product_id>/relist", methods=["POST"])
+@vendor_required
+def relist_product(product_id: int):
+    product = _own_product_or_404(product_id)
+    if product.pickup_end < now_hhmm():
+        flash("Today's pickup window has already ended. Change the pickup time first.", "error")
+        return redirect(url_for("vendor.edit_product", product_id=product.id))
+    if product.stock_qty < 1:
+        flash("Set the stock for today before relisting.", "error")
+        return redirect(url_for("vendor.edit_product", product_id=product.id))
+    product.listed_on = today()
+    product.is_active = True
+    db.session.commit()
+    flash(f"'{product.name}' is listed for today.", "success")
+    return redirect(url_for("vendor.dashboard"))
+
+
+@vendor_bp.route("/vendor/products/<int:product_id>/delete", methods=["POST"])
+@vendor_required
+def delete_product(product_id: int):
+    product = _own_product_or_404(product_id)
+    name = product.name
+    if OrderItem.query.filter_by(product_id=product.id).first() is None:
+        db.session.delete(product)
+    else:  # keep the row for order history
+        product.deleted_at = utcnow()
+        product.is_active = False
+    db.session.commit()
+    flash(f"Deleted '{name}'.", "success")
+    return redirect(url_for("vendor.dashboard"))
 
 
 @vendor_bp.route("/vendor/products/<int:product_id>/stock", methods=["POST"])
@@ -173,9 +240,9 @@ def update_stock(product_id: int):
         data = request.form
     try:
         if "stock_qty" in data:
-            new_qty = parse_int(data["stock_qty"], "Stok", 0, 9999)
+            new_qty = parse_int(data["stock_qty"], "Stock", 0, 9999)
         else:
-            delta = parse_int(data.get("delta", 0), "Perubahan stok", -9999, 9999)
+            delta = parse_int(data.get("delta", 0), "Stock change", -9999, 9999)
             new_qty = max(0, min(9999, product.stock_qty + delta))
     except ValidationError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
@@ -205,26 +272,22 @@ def scanner():
         action = request.form.get("action", "complete")
         order = Order.query.filter_by(order_code=code, merchant_id=merchant.id).first()
         if order is None:
-            flash(f"Order {code} not found.", "error")
+            flash(f"Order {code} was not found.", "error")
             return redirect(url_for("vendor.scanner"))
         if action == "cancel":
-            ok = cancel_order(order, merchant_id=merchant.id)
-            flash(f"Order {code} dibatalkan, stok dikembalikan." if ok else f"Order {code} tidak bisa dibatalkan.",
+            ok = cancel_order(order, merchant_id=merchant.id, reason="Cancelled by the store.")
+            flash(f"Order {code} cancelled. Stock returned." if ok else f"Order {code} cannot be cancelled.",
                   "success" if ok else "error")
         else:
             ok = complete_order(order, merchant.id)
-            flash(f"Cash received confirmed for Order #{code}!" if ok
-                  else f"Order {code} sudah berstatus {order.status}.", "success" if ok else "info")
+            flash(f"Cash received for order {code}." if ok
+                  else f"Order {code} is already {order.status}.", "success" if ok else "info")
         return redirect(url_for("vendor.scanner", code=code))
 
     code = request.args.get("code", "").strip().upper()
     order = None
     if code:
         order = Order.query.filter_by(order_code=code, merchant_id=merchant.id).first()
-        if order is None:
-            flash(f"Order {code} not found.", "error")
-    waiting = (
-        Order.query.filter_by(merchant_id=merchant.id, status="reserved")
-        .order_by(Order.created_at.asc()).limit(20).all()
-    )
+    waiting = (Order.query.filter_by(merchant_id=merchant.id, status="reserved")
+               .order_by(Order.created_at.asc()).limit(20).all())
     return render_template("vendor/qr_scanner.html", order=order, search_code=code, waiting=waiting)

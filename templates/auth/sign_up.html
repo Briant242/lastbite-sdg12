@@ -1,22 +1,19 @@
 {% extends "auth/layout.html" %}
 {% from 'partials/forms.html' import field %}
-{% block title %}Buat Akun · Last Bite{% endblock %}
+{% block title %}Create account · Last Bite{% endblock %}
 {% block form_body %}
   <div class="flex flex-col gap-1">
-    <h1 class="font-headline text-headline-sheet text-ink-dark">Buat Akun</h1>
-    <p class="font-body text-body-md text-muted-ink">Mulai selamatkan makanan di sekitarmu.</p>
+    <h1 class="font-headline text-headline-sheet">Create account</h1>
+    <p class="font-body text-body-md text-muted-ink">Start saving food near you.</p>
   </div>
-
-  {% if error %}<div role="alert" class="rounded-sharp bg-reject-tint border border-reject-border text-reject-ink px-3.5 py-3 font-sans text-hint-sm">{{ error }}</div>{% endif %}
-
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
   <form class="flex flex-col gap-4" method="post" action="{{ url_for('auth.sign_up', next=next_url or '') }}" novalidate>
     <input type="hidden" name="next" value="{{ next_url or '' }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {{ field('signup-name', 'name', 'Nama', 'text', name, 'Nama lengkap', 'user', autocomplete='name', required=False, maxlength=120) }}
-    {{ field('signup-email', 'email', 'Email', 'email', email, 'nama@gmail.com', 'mail', hint='Gunakan email aktif dengan format nama@gmail.com atau nama@domain.com.', autocomplete='email', maxlength=180, validate='email') }}
-    {{ field('signup-password', 'password', 'Password', 'password', '', 'Minimal 8 karakter', 'lock', hint='Minimal 8 karakter.', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
-    <button type="submit" class="btn-olive mt-1">Daftar</button>
+    {{ field('signup-name', 'name', 'Name', 'text', name, 'Full name', 'user', autocomplete='name', required=False, maxlength=120) }}
+    {{ field('signup-email', 'email', 'Email', 'email', email, 'name@gmail.com', 'mail', hint='Use an active address such as name@gmail.com.', autocomplete='email', maxlength=180, validate='email') }}
+    {{ field('signup-password', 'password', 'Password', 'password', '', 'At least 8 characters', 'lock', autocomplete='new-password', minlength=8, maxlength=128, validate='password') }}
+    <button type="submit" class="btn btn-primary btn-block mt-1">Create account</button>
   </form>
-
-  <p class="text-center font-label text-label-sm text-muted-ink">Sudah punya akun? <a href="{{ url_for('auth.sign_in', next=next_url or '') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Masuk</a></p>
+  <p class="text-center font-label text-label-sm text-muted-ink">Already have an account? <a href="{{ url_for('auth.sign_in', next=next_url or '') }}" class="text-link">Sign in</a></p>
 {% endblock %}

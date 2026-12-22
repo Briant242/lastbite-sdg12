@@ -1,24 +1,30 @@
-// Scan QR lewat kamera memakai BarcodeDetector bawaan browser (Chrome/Edge/Android).
-// Jika tidak didukung, tombol kamera disembunyikan dan vendor tetap bisa mengetik kode manual.
+// Camera scanning with the browser's BarcodeDetector (Chrome, Edge, Android).
+// The camera area only appears when it can work; typing the code always works.
 (function () {
+  const area = document.getElementById('scan-area');
   const btn = document.getElementById('scan-start');
   const video = document.getElementById('scan-video');
-  if (!btn || !video || !('BarcodeDetector' in window) || !navigator.mediaDevices) return;
-  btn.classList.remove('hidden');
+  const note = document.getElementById('scan-note');
+  if (!area || !('BarcodeDetector' in window) || !navigator.mediaDevices) return;
+  area.hidden = false;
 
   let stream = null;
   btn.addEventListener('click', async () => {
+    window.lbBusy(btn, true);
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     } catch (e) {
-      btn.textContent = 'Kamera tidak diizinkan';
+      window.lbBusy(btn, false);
+      note.textContent = 'The camera is not available. Allow camera access, or type the code below.';
       return;
     }
+    window.lbBusy(btn, false);
     const detector = new BarcodeDetector({ formats: ['qr_code'] });
     video.srcObject = stream;
-    video.classList.remove('hidden');
+    video.hidden = false;
     await video.play();
-    btn.classList.add('hidden');
+    btn.hidden = true;
+    note.textContent = 'Point the camera at the buyer\'s QR code.';
 
     const tick = async () => {
       if (!stream) return;
@@ -33,7 +39,7 @@
             return;
           }
         }
-      } catch (e) { /* frame belum siap, coba lagi */ }
+      } catch (e) { /* frame not ready yet */ }
       setTimeout(tick, 250);
     };
     tick();

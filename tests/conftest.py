@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-os.environ.setdefault("DATABASE_URL", "sqlite://")  # import app.py tidak boleh menyentuh DB asli
+os.environ.setdefault("DATABASE_URL", "sqlite://")  # importing app.py must not touch the real database
 os.environ["APP_ENV"] = "development"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,14 +24,14 @@ def app():
 
 
 class Client:
-    """Test client yang mengurus CSRF token seperti browser sungguhan."""
+    """Test client that handles the CSRF token like a real browser."""
 
     def __init__(self, app):
         self.c = app.test_client()
 
     def token(self):
         from flask import g
-        g.pop("csrf_token", None)  # fixture menahan app context; Flask-WTF menyimpan token di g
+        g.pop("csrf_token", None)  # the fixture holds the app context and Flask-WTF caches the token on g
         html = self.c.get("/").get_data(as_text=True)
         m = re.search(r'name="csrf-token" content="([^"]+)"', html)
         return m.group(1)
@@ -64,7 +64,7 @@ def make_user(email, role="buyer", password="password1"):
     return u
 
 
-def make_merchant(owner=None, status="approved", name="Toko"):
+def make_merchant(owner=None, status="approved", name="Store"):
     m = Merchant(owner_id=owner.id if owner else None, business_name=name, business_email="m@x.id",
                  status=status, food_category="Bakery")
     db.session.add(m)
@@ -73,6 +73,8 @@ def make_merchant(owner=None, status="approved", name="Toko"):
 
 
 def make_product(merchant, name="Roti", stock=5, original=40000, rescue=18000, **kw):
+    kw.setdefault("pickup_start", "00:00")
+    kw.setdefault("pickup_end", "23:59")
     p = Product(merchant_id=merchant.id, name=name, original_price=original, rescue_price=rescue,
                 stock_qty=stock, image_url="images/products/croissant.webp", **kw)
     db.session.add(p)
@@ -82,7 +84,7 @@ def make_product(merchant, name="Roti", stock=5, original=40000, rescue=18000, *
 
 @pytest.fixture()
 def world(app):
-    """2 toko approved (A, B), 1 toko pending (C), admin, 2 pembeli."""
+    """Approved stores A and B, pending store C, an admin and two buyers."""
     w = type("W", (), {})()
     w.admin = make_user("admin@t.id", "admin")
     w.va = make_user("va@t.id", "vendor")
@@ -90,12 +92,12 @@ def world(app):
     w.vc = make_user("vc@t.id", "vendor")
     w.b1 = make_user("b1@t.id")
     w.b2 = make_user("b2@t.id")
-    w.ma = make_merchant(w.va, "approved", "Toko A")
-    w.mb = make_merchant(w.vb, "approved", "Toko B")
-    w.mc = make_merchant(w.vc, "pending", "Toko C")
-    w.pa = make_product(w.ma, "Roti A", stock=3)
-    w.pb = make_product(w.mb, "Kopi B", stock=5)
-    w.pc = make_product(w.mc, "Kue C", stock=5)
+    w.ma = make_merchant(w.va, "approved", "Store A")
+    w.mb = make_merchant(w.vb, "approved", "Store B")
+    w.mc = make_merchant(w.vc, "pending", "Store C")
+    w.pa = make_product(w.ma, "Bread A", stock=3)
+    w.pb = make_product(w.mb, "Coffee B", stock=5)
+    w.pc = make_product(w.mc, "Cake C", stock=5)
     db.session.commit()
     for name in ("admin", "va", "vb", "vc", "b1", "b2"):
         setattr(w, name + "_id", getattr(w, name).id)

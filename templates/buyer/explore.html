@@ -1,125 +1,90 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
 {% block title %}Explore · Last Bite{% endblock %}
+{% block nav %}{% with active_tab = 'explore' %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="shell">
-  <main class="flex-1 px-page-x md:px-8 pt-6 pb-6 flex flex-col gap-5">
-
-    <div>
-    <header class="flex items-center justify-between gap-3">
-      <a href="{{ url_for('buyer.nearby') }}" class="press inline-flex items-center gap-2.5 text-left rounded-card-sm min-w-0">
-        <span class="{{ 'max-sm:hidden ' if not current_user }}w-9 h-9 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-brand-green-ink shrink-0">{{ icon('pin', 'w-[18px] h-[18px]') }}</span>
-        <span class="flex flex-col min-w-0">
-          <span class="truncate font-headline text-location-lg text-ink-dark">{{ current_user.location if current_user and current_user.location else 'Lumajang' }}</span>
-          <span class="{{ 'max-sm:hidden ' if not current_user }}font-body text-label-sm text-muted-ink whitespace-nowrap">Dalam radius 3 km</span>
-        </span>
-      </a>
+<main class="page">
+  <div>
+    <header class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="page-title truncate">{{ current_user.location if current_user and current_user.location else 'Lumajang' }}</h1>
+        <p class="font-body text-body-sm text-muted-ink truncate">Surplus for today</p>
+      </div>
       <div class="flex items-center gap-2 shrink-0">
-        {% if not current_user %}
-        <a href="{{ url_for('auth.sign_in', next=request.full_path.rstrip('?')) }}" class="press h-10 pl-3 pr-3.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 inline-flex items-center gap-1.5 font-label text-label-sm whitespace-nowrap" aria-label="Mode Tamu. Masuk ke akun">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>Tamu <span class="text-amber-900/50" aria-hidden="true">·</span> <span class="font-semibold">Masuk</span>
+        <button type="button" id="search-toggle" aria-label="Search" aria-controls="search-wrap" aria-expanded="{{ 'true' if search_query else 'false' }}" class="icon-btn">{{ icon('search', 'w-5 h-5') }}</button>
+        {% if not current_user or current_user.role == 'buyer' %}
+        <a href="{{ url_for('buyer.reservation') }}" aria-label="Your bag{{ ', ' ~ cart_count ~ ' items' if cart_count }}" class="icon-btn relative md:hidden">
+          {{ icon('bag', 'w-5 h-5') }}
+          {% if cart_count %}<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green-solid text-pure-white font-label text-label-xs inline-flex items-center justify-center tabular-nums">{{ cart_count }}</span>{% endif %}
         </a>
         {% endif %}
-        <button type="button" id="search-toggle" aria-label="Cari" aria-expanded="{{ 'true' if search_query else 'false' }}" class="press w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink">{{ icon('search', 'w-[18px] h-[18px]') }}</button>
-        <a href="{{ url_for('buyer.reservation') }}" aria-label="Tas reservasi" class="press relative w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink">
-          {{ icon('bag', 'w-[18px] h-[18px]') }}
-          {% if cart_count > 0 %}<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green-solid text-pure-white font-label text-label-xs inline-flex items-center justify-center tabular-nums">{{ cart_count }}</span>{% endif %}
-        </a>
-        {% if current_user %}
-        <a href="{{ url_for('buyer.impact_profile') }}" aria-label="Profil" class="hidden md:inline-flex w-10 h-10 rounded-full bg-pure-white border border-border-hairline items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">{{ icon('user', 'w-[18px] h-[18px]') }}</a>
-        {% endif %}
+        {% if not current_user %}<a href="{{ url_for('auth.sign_in', next=request.full_path.rstrip('?')) }}" class="btn btn-primary !px-4 md:hidden whitespace-nowrap">Sign in</a>{% endif %}
       </div>
     </header>
 
     <div id="search-wrap" class="collapse-y" data-open="{{ 'true' if search_query else 'false' }}">
-    <form id="search-form" action="{{ url_for('buyer.explore') }}" method="get" role="search" class="min-h-0 overflow-hidden">
-      <div class="relative mt-4">
-        <span class="absolute inset-y-0 left-3.5 flex items-center text-muted-ink">{{ icon('search', 'w-4 h-4') }}</span>
-        <input id="search-input" type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Cari makanan atau toko" class="field pl-10">
-        {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
-      </div>
-    </form>
+      <form action="{{ url_for('buyer.explore') }}" method="get" role="search">
+        <div class="pt-4 md:max-w-md">
+          <input id="search-input" type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Search food or stores" aria-label="Search food or stores" class="field">
+          {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+        </div>
+      </form>
     </div>
+  </div>
+
+  <nav aria-label="Categories" class="-mx-5 px-5 md:mx-0 md:px-0 flex gap-2 overflow-x-auto">
+    {% for key in [''] + categories|list %}
+      {% set on = active_category == key %}
+      <a href="{{ url_for('buyer.explore', category=key or None, q=search_query or None) }}" {% if on %}aria-current="true"{% endif %}
+         class="press shrink-0 h-11 px-4 rounded-full border inline-flex items-center font-label text-label-md {{ 'bg-brand-green-solid border-brand-green-solid text-pure-white' if on else 'bg-pure-white border-border-hairline text-ink-dark hover:border-brand-green-ink' }}">{{ key or 'All' }}</a>
+    {% endfor %}
+  </nav>
+
+  <section aria-labelledby="list-title" class="flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="list-title" class="font-headline text-section-md text-ink-dark">{% if search_query %}Results for “{{ search_query }}”{% else %}Closing soon{% endif %} <span class="font-body text-body-sm text-muted-ink tabular-nums">({{ products|length }})</span></h2>
+      {% if search_query %}<a href="{{ url_for('buyer.explore') }}" class="text-link">Clear search</a>{% endif %}
     </div>
 
-    {% if not current_user %}
-    <div id="guest-strip" class="guest-strip grid grid-rows-[1fr]" >
-      <div class="min-h-0 overflow-hidden">
-        <div class="rounded-card-sm bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-start gap-2.5 text-amber-900">
-          <p class="flex-1 font-body text-label-md leading-snug">Kamu menjelajah sebagai <strong class="font-semibold">Tamu</strong> · Masuk untuk reservasi &amp; menyimpan QR Pass.
-            <span class="whitespace-nowrap"><a href="{{ url_for('auth.sign_in', next=request.full_path.rstrip('?')) }}" class="font-semibold underline underline-offset-2">Masuk</a> · <a href="{{ url_for('auth.sign_up', next=request.full_path.rstrip('?')) }}" class="font-semibold underline underline-offset-2">Daftar</a></span></p>
-          <button type="button" id="guest-strip-close" aria-label="Tutup" class="press -mr-1 -mt-0.5 w-7 h-7 rounded-full hover:bg-amber-100 inline-flex items-center justify-center shrink-0">{{ icon('x', 'w-4 h-4', '2') }}</button>
+    {% if products %}
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+      {% for p in products %}
+      <article class="press-card panel relative h-full p-3.5 flex flex-col justify-between gap-3 hover:border-brand-green/40">
+        <a href="{{ url_for('buyer.food_detail', product_id=p.id) }}" class="card-link absolute inset-0 z-[1] rounded-card" aria-label="{{ p.name }}, {{ p.rescue_price|rp }}"></a>
+        <div class="flex flex-col gap-2">
+          <h3 class="font-headline text-card-title text-ink-dark text-balance">{{ p.name }}</h3>
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <span class="font-headline text-price-md text-ink-dark tabular-nums whitespace-nowrap">{{ p.rescue_price|rp }}</span>
+            <s class="font-body text-price-strike text-muted-ink tabular-nums whitespace-nowrap">{{ p.original_price|rp }}</s>
+          </div>
         </div>
-      </div>
+        <div data-photo="{{ p.id }}" class="skel-img w-4/5 aspect-square mx-auto rounded-full overflow-hidden shrink-0">
+          <img src="{{ product_image(p) }}" alt="" width="240" height="240" {% if loop.index > 4 %}loading="lazy"{% endif %} class="w-full h-full object-cover">
+        </div>
+        <div class="flex items-end justify-between gap-2">
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-sm text-ink-dark tabular-nums">Until {{ p.pickup_end }}</span>
+            <span class="font-body text-label-xs text-muted-ink truncate">{{ p.merchant.business_name }}{% if p.merchant.distance_km is not none %} · {{ p.merchant.distance_km }} km{% endif %}</span>
+          </div>
+          {% if not current_user or current_user.role == 'buyer' %}
+          <form action="{{ url_for('buyer.cart_add', product_id=p.id) }}" method="post" class="relative z-10 shrink-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" aria-label="Add {{ p.name }} to bag" class="btn btn-primary !w-11 !h-11 !p-0">{{ icon('plus', 'w-5 h-5', '2') }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel p-8 text-center flex flex-col items-center gap-2">
+      <p class="font-headline text-section-md text-ink-dark">{% if search_query %}Nothing matches “{{ search_query }}”{% elif active_category %}No {{ active_category|lower }} listed right now{% else %}Nothing listed right now{% endif %}</p>
+      <p class="font-body text-body-sm text-muted-ink max-w-xs">Stores add their surplus during the day. Check again closer to closing time.</p>
+      {% if search_query or active_category %}<a href="{{ url_for('buyer.explore') }}" class="btn btn-outline mt-2">Show everything</a>{% endif %}
     </div>
     {% endif %}
-
-    <section aria-label="Kategori" class="grid grid-cols-4 gap-2.5 md:gap-4">
-      {% for key, label in [('Bakery','Bakery'),('Meals','Meals'),('Drinks','Drinks'),('Produce','Produce')] %}
-        {% set on = active_category|lower == key|lower %}
-        <a href="{{ url_for('buyer.explore') if on else url_for('buyer.explore', category=key) }}" class="press flex flex-col items-center gap-1.5 group rounded-card" {% if on %}aria-current="true"{% endif %}>
-          <span class="w-full aspect-square md:aspect-auto md:h-20 rounded-card inline-flex items-center justify-center transition-colors {{ 'bg-brand-green-solid text-pure-white' if on else 'bg-cat-sage text-brand-green-ink group-hover:bg-soft-sage' }}">{{ icon(key|lower, 'w-7 h-7') }}</span>
-          <span class="font-label text-label-sm text-ink-dark">{{ label }}</span>
-        </a>
-      {% endfor %}
-    </section>
-
-    {% set hero = products[0] if products else None %}
-    <section aria-label="Ringkasan" class="relative rounded-card bg-brand-green-solid overflow-hidden px-5 py-5 pr-0 flex items-center justify-between gap-2 md:py-8 md:px-8">
-      <div class="relative z-10 flex flex-col items-start gap-1.5 max-w-[190px] md:max-w-sm">
-        <h2 class="font-headline text-banner-lg md:text-3xl md:leading-9 text-pure-white text-balance">{{ products|length }} paket siap diselamatkan</h2>
-        <p class="font-body text-body-sm text-pure-white/90">{% if products %}Hemat sampai {{ products|map(attribute='discount_percent')|max }}% sebelum toko tutup{% else %}Cek lagi menjelang toko tutup{% endif %}</p>
-      </div>
-      {% if hero %}
-      <div class="w-36 h-36 md:w-52 md:h-52 -mr-7 md:-mr-10 -my-3 shrink-0 rounded-full overflow-hidden" aria-hidden="true">
-        <img src="{{ product_image(hero) }}" alt="" width="144" height="144" fetchpriority="high" class="w-full h-full object-cover scale-125">
-      </div>
-      {% endif %}
-    </section>
-
-    <section aria-label="Menu" class="flex flex-col gap-3">
-      <div class="flex items-center justify-between">
-        <h2 class="font-headline text-section-md text-ink-dark">{{ active_category or 'Closing Soon' }}</h2>
-        {% if active_category or search_query %}<a href="{{ url_for('buyer.explore') }}" class="font-label text-label-md text-brand-green-ink hover:underline underline-offset-4">Reset</a>{% endif %}
-      </div>
-
-      {% if products %}
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 items-stretch gap-3 md:gap-4">
-        {% for p in products %}
-        <article class="press-card relative h-full rounded-card bg-pure-white border border-border-subtle p-3.5 flex flex-col justify-between gap-3 hover:border-brand-green/40">
-          <div class="flex flex-col gap-2">
-            <h3 class="font-headline text-card-title text-ink-dark text-balance"><a href="{{ url_for('buyer.food_detail', product_id=p.id) }}" class="after:absolute after:inset-0">{{ p.name }}</a></h3>
-            <div class="flex flex-wrap items-baseline gap-x-2">
-              <span class="font-headline text-price-md text-ink-dark tabular-nums whitespace-nowrap">{{ p.rescue_price|rp }}</span>
-              <span class="font-body text-price-strike text-muted-ink line-through tabular-nums whitespace-nowrap">{{ p.original_price|rp }}</span>
-            </div>
-          </div>
-          <div class="vt-product w-4/5 aspect-square mx-auto rounded-full overflow-hidden border border-border-subtle shrink-0" style="view-transition-name: product-img-{{ p.id }}">
-            <img src="{{ product_image(p) }}" alt="{{ p.name }}" width="160" height="160" loading="lazy" class="w-full h-full object-cover">
-          </div>
-          <div class="flex items-end justify-between gap-2">
-            <div class="flex flex-col min-w-0">
-              <span class="font-label text-label-sm text-ink-dark tabular-nums">Sampai {{ p.pickup_end }}</span>
-              <span class="font-body text-label-xs text-muted-ink truncate">{{ p.merchant.business_name }} · {{ p.merchant.distance_km }} km</span>
-            </div>
-            <form action="{{ url_for('buyer.cart_add', product_id=p.id) }}" method="post" class="relative z-10 shrink-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" aria-label="Reservasi cepat {{ p.name }}" class="press w-8 h-8 rounded-btn-sm bg-brand-green-solid hover:bg-brand-green-hover text-pure-white inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
-            </form>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="rounded-card bg-pure-white border border-border-subtle p-8 text-center">
-        <p class="font-headline text-section-md text-ink-dark">Belum ada yang cocok</p>
-        <p class="font-body text-body-sm text-muted-ink mt-1">Coba kategori lain atau cek lagi nanti sore.</p>
-      </div>
-      {% endif %}
-    </section>
-  </main>
-  {% with active_tab = 'explore' %}{% include 'partials/buyer_nav.html' %}{% endwith %}
-</div>
+  </section>
+</main>
 <script>
   (function(){
     var b=document.getElementById('search-toggle'),w=document.getElementById('search-wrap'),i=document.getElementById('search-input');
@@ -128,17 +93,6 @@
       w.dataset.open=open; b.setAttribute('aria-expanded',open);
       if(open)setTimeout(function(){i.focus({preventScroll:true});},120);
     });
-    var s=document.getElementById('guest-strip');
-    if(s){
-      var KEY='lb-guest-strip-closed',gone=false;
-      try{gone=sessionStorage.getItem(KEY)==='1';}catch(e){}
-      if(gone)s.hidden=true;
-      document.getElementById('guest-strip-close').addEventListener('click',function(){
-        s.dataset.closed='true';
-        try{sessionStorage.setItem(KEY,'1');}catch(e){}
-        setTimeout(function(){s.hidden=true;},320);
-      });
-    }
   })();
 </script>
 {% endblock %}

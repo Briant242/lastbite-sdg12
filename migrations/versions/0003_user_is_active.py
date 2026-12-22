@@ -1,4 +1,4 @@
-"""users.is_active: akun bisa dinonaktifkan oleh pemiliknya
+"""users.is_active: owners can deactivate their account
 
 Revision ID: 0003
 Revises: 0002

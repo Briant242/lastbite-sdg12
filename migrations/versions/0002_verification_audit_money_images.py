@@ -1,4 +1,4 @@
-"""audit verifikasi merchant, harga ke Rupiah penuh, foto di DB, cancelled_at, index
+"""store review audit, prices in whole Rupiah, photos in the DB, cancelled_at, indexes
 
 Revision ID: 0002
 Revises: 0001
@@ -11,7 +11,7 @@ down_revision = "0001"
 branch_labels = None
 depends_on = None
 
-# path gambar lama (PNG berat) -> gambar baru (WebP ringan)
+# old image paths (heavy PNG) -> new ones (light WebP)
 OLD_TO_NEW_IMAGE = {
     "images/buyer-explore-home/image_1.png": "images/products/croissant.webp",
     "images/buyer-explore-home/image_2.png": "images/products/pandan.webp",
@@ -39,12 +39,12 @@ def upgrade():
         b.create_index("ix_orders_merchant_id", ["merchant_id"])
         b.create_index("ix_orders_status", ["status"])
 
-    # Harga lama disimpan dalam "ribuan Rupiah" (18 = 18k) -> Rupiah penuh
+    # old prices were stored in thousands of Rupiah (18 = 18k) -> whole Rupiah
     op.execute("UPDATE products SET original_price = original_price * 1000, rescue_price = rescue_price * 1000")
     op.execute("UPDATE order_items SET unit_price = unit_price * 1000, unit_original_price = unit_original_price * 1000")
     op.execute("UPDATE orders SET total_price = total_price * 1000, total_saved = total_saved * 1000")
 
-    # Gambar lama -> WebP baru; path upload lama yang file-nya tak ikut deploy -> gambar default
+    # old images -> new WebP; old upload paths whose files were not deployed -> default image
     for old, new in OLD_TO_NEW_IMAGE.items():
         op.execute(sa.text("UPDATE products SET image_url = :n WHERE image_url = :o").bindparams(n=new, o=old))
     op.execute(

@@ -1,13 +1,13 @@
-"""Pemrosesan gambar upload: validasi isi file, perbaiki orientasi, kecilkan, simpan WebP."""
+"""Upload processing: validate the file content, fix orientation, downscale, save as WebP."""
 import hashlib
 import io
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_SIDE = 1280         # px, sisi terpanjang
+MAX_SIDE = 1280         # px, longest side
 WEBP_QUALITY = 88
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
-Image.MAX_IMAGE_PIXELS = 40_000_000  # tolak decompression bomb
+Image.MAX_IMAGE_PIXELS = 40_000_000  # reject decompression bombs
 
 
 class ImageError(ValueError):
@@ -15,19 +15,19 @@ class ImageError(ValueError):
 
 
 def process_upload(file_storage) -> tuple[bytes, str]:
-    """Return (webp_bytes, md5). Raise ImageError bila bukan gambar yang valid."""
+    """Return (webp_bytes, md5). Raise ImageError if the file is not a valid image."""
     try:
         img = Image.open(file_storage.stream)
         if img.format not in ALLOWED_FORMATS:
-            raise ImageError("Format foto harus JPG, PNG, atau WebP.")
+            raise ImageError("The photo must be a JPG, PNG or WebP file.")
         if img.width * img.height > Image.MAX_IMAGE_PIXELS or img.width < 1 or img.height < 1:
-            raise ImageError("Dimensi foto terlalu besar.")
+            raise ImageError("The photo dimensions are too large.")
         img = ImageOps.exif_transpose(img)
         img.load()
     except ImageError:
         raise
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
-        raise ImageError("File bukan gambar yang valid.")
+        raise ImageError("That file is not a valid image.")
 
     if img.mode in ("RGBA", "LA", "P"):
         img = img.convert("RGBA")

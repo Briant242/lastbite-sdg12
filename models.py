@@ -1,20 +1,18 @@
 import secrets
-from datetime import datetime, timezone
+
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import true as sa_true
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from clock import now_hhmm, today, utcnow
 
 db = SQLAlchemy()
 
 MERCHANT_STATUSES = ("pending", "approved", "rejected")
 ORDER_STATUSES = ("reserved", "completed", "cancelled", "expired")
 
-# Alfabet tanpa karakter yang mudah tertukar (0/O, 1/I)
+# alphabet without easily confused characters (0/O, 1/I)
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
-
-def utcnow():
-    return datetime.now(timezone.utc)
 
 
 def new_order_code() -> str:
@@ -31,7 +29,8 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="buyer")  # buyer | vendor | admin
     location = db.Column(db.String(120), nullable=False, default="Lumajang")
-    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=sa_true())  # False = dinonaktifkan sendiri
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=sa_true())  # False = deactivated by the owner
+    session_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")  # bump = sign out everywhere
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     merchant = db.relationship(
@@ -58,7 +57,7 @@ class Merchant(db.Model):
     food_category = db.Column(db.String(50), nullable=False, default="Bakery")
     business_email = db.Column(db.String(180), nullable=False)
     address = db.Column(db.String(255), nullable=False, default="Lumajang")
-    distance_km = db.Column(db.Float, nullable=False, default=0.8)
+    distance_km = db.Column(db.Float, nullable=True)  # None = unknown, never guessed
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="pending", index=True)
@@ -68,6 +67,7 @@ class Merchant(db.Model):
     reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     reviewed_at = db.Column(db.DateTime, nullable=True)
     rejection_reason = db.Column(db.String(255), nullable=True)
+    deleted_at = db.Column(db.DateTime, nullable=True)  # account deleted: can never be approved again
 
     owner = db.relationship("User", back_populates="merchant", foreign_keys=[owner_id])
     reviewed_by = db.relationship("User", foreign_keys=[reviewed_by_id])
@@ -97,9 +97,11 @@ class Product(db.Model):
     pickup_start = db.Column(db.String(10), nullable=False, default="20:00")
     pickup_end = db.Column(db.String(10), nullable=False, default="21:30")
     image_url = db.Column(db.String(255), nullable=False, default="")  # path static (seed/fallback)
-    image_data = db.Column(db.LargeBinary, nullable=True)               # foto upload (WebP, sudah dikecilkan)
+    image_data = db.Column(db.LargeBinary, nullable=True)               # uploaded photo (WebP, already downscaled)
     image_hash = db.Column(db.String(32), nullable=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    listed_on = db.Column(db.Date, nullable=True, default=today)  # a listing is valid for one local day
+    deleted_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     merchant = db.relationship("Merchant", back_populates="products")
@@ -111,11 +113,16 @@ class Product(db.Model):
         return max(0, round((1 - self.rescue_price / self.original_price) * 100))
 
     @property
+    def is_listing_open(self) -> bool:
+        """Listed today and the pickup window has not ended yet."""
+        return self.listed_on == today() and now_hhmm() <= self.pickup_end
+
+    @property
     def is_available(self) -> bool:
-        """Bisa dibeli: produk aktif, ada stok, merchant approved, dan akun pemiliknya tidak dinonaktifkan."""
+        """Can be reserved: live listing, stock left, approved store, active owner."""
         owner = self.merchant.owner if self.merchant else None
-        return bool(self.is_active and self.stock_qty > 0 and self.merchant and self.merchant.is_approved
-                    and (owner is None or owner.is_active))
+        return bool(self.deleted_at is None and self.is_active and self.stock_qty > 0 and self.is_listing_open
+                    and self.merchant and self.merchant.is_approved and (owner is None or owner.is_active))
 
     def __repr__(self) -> str:
         return f"<Product {self.name} ({self.rescue_price})>"
@@ -135,6 +142,9 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     completed_at = db.Column(db.DateTime, nullable=True)
     cancelled_at = db.Column(db.DateTime, nullable=True)
+    cancel_reason = db.Column(db.String(160), nullable=True)
+    pickup_deadline = db.Column(db.DateTime, nullable=True)
+    checkout_token = db.Column(db.String(64), unique=True, nullable=True)  # one token = one order
 
     buyer = db.relationship("User", back_populates="orders")
     merchant = db.relationship("Merchant", back_populates="orders")
@@ -166,3 +176,18 @@ class OrderItem(db.Model):
     @property
     def subtotal_weight_kg(self) -> float:
         return round(self.unit_weight_kg * self.quantity, 2)
+
+
+class PasswordReset(db.Model):
+    """One-time reset link issued by an admin. Only the SHA-256 of the token is stored."""
+    __tablename__ = "password_resets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User", foreign_keys=[user_id])

@@ -1,4 +1,4 @@
-"""DB lama (dibuat create_all dengan skema & harga 'ribuan') harus naik ke skema baru tanpa kehilangan data."""
+"""An old database (create_all, prices in thousands) must upgrade without losing data."""
 import sqlite3
 
 from flask import Flask
@@ -24,10 +24,10 @@ CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFE
   product_name VARCHAR(150) NOT NULL, quantity INTEGER NOT NULL, unit_price INTEGER NOT NULL, unit_original_price INTEGER NOT NULL, unit_weight_kg FLOAT NOT NULL);
 INSERT INTO users VALUES (1,'A','a@a.id','x','buyer','Lumajang','2026-01-01');
 INSERT INTO merchants VALUES (1,NULL,'T','Bakery','t@t.id','Lumajang',0.4,NULL,NULL,'approved','2026-01-01');
-INSERT INTO products VALUES (1,1,'Roti','Bakery','',40,18,3,0.45,'20:00','21:30','images/buyer-explore-home/image_1.png',1,'2026-01-01');
+INSERT INTO products VALUES (1,1,'Bread','Bakery','',40,18,3,0.45,'20:00','21:30','images/buyer-explore-home/image_1.png',1,'2026-01-01');
 INSERT INTO products VALUES (2,1,'Upload','Bakery','',30,12,3,0.45,'20:00','21:30','images/uploads/foto.jpg',1,'2026-01-01');
 INSERT INTO orders VALUES (1,'LB-2048',1,1,33,39,0.85,'reserved','2026-01-01',NULL);
-INSERT INTO order_items VALUES (1,1,1,'Roti',1,18,40,0.45);
+INSERT INTO order_items VALUES (1,1,1,'Bread',1,18,40,0.45);
 """
 
 
@@ -54,6 +54,7 @@ def test_legacy_db_upgrades_in_place(tmp_path):
         assert db.session.execute(text("SELECT image_url FROM products WHERE id=2")).scalar() == "images/products/croissant.webp"
         assert db.session.execute(text("SELECT total_price, total_saved FROM orders")).one() == (33000, 39000)
         assert db.session.execute(text("SELECT unit_price FROM order_items")).scalar() == 18000
+        assert db.session.execute(text("SELECT pickup_deadline FROM orders")).scalar().startswith("2026-01-01 14:30")  # 21:30 Asia/Jakarta in UTC
         cols = {r[1] for r in db.session.execute(text("PRAGMA table_info(merchants)"))}
         assert {"reviewed_by_id", "reviewed_at", "rejection_reason"} <= cols
         db.session.remove()

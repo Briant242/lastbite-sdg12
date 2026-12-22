@@ -1,5 +1,8 @@
 from datetime import datetime, timezone
+from clock import deadline_utc, today
 from models import Merchant, Order, OrderItem, Product, User, db
+
+DEMO_STORE_EMAILS = ("owner@roticen.id", "hello@kopisore.id")
 
 
 def ensure_admin(email: str, password: str) -> None:
@@ -17,7 +20,7 @@ def seed_database(force: bool = False) -> None:
     if User.query.first() is not None and not force:
         return
     if User.query.filter_by(email="buyer@lastbite.id").first():
-        return  # data demo sudah ada
+        return  # demo data already present
 
     buyer = User(name="Nadia Putri", email="buyer@lastbite.id", role="buyer", location="Lumajang")
     buyer.set_password("buyer123")
@@ -86,7 +89,7 @@ def seed_database(force: bool = False) -> None:
         stock_qty=3,
         weight_kg=0.45,
         pickup_start="20:00",
-        pickup_end="21:30",
+        pickup_end="23:59",
         image_url="images/products/croissant.webp",
         is_active=True,
     )
@@ -100,7 +103,7 @@ def seed_database(force: bool = False) -> None:
         stock_qty=4,
         weight_kg=0.40,
         pickup_start="19:30",
-        pickup_end="21:00",
+        pickup_end="23:59",
         image_url="images/products/pandan.webp",
         is_active=True,
     )
@@ -114,7 +117,7 @@ def seed_database(force: bool = False) -> None:
         stock_qty=2,
         weight_kg=0.55,
         pickup_start="20:00",
-        pickup_end="21:30",
+        pickup_end="23:59",
         image_url="images/products/sourdough.webp",
         is_active=True,
     )
@@ -128,7 +131,7 @@ def seed_database(force: bool = False) -> None:
         stock_qty=5,
         weight_kg=0.50,
         pickup_start="19:00",
-        pickup_end="21:00",
+        pickup_end="23:59",
         image_url="images/products/coldbrew.webp",
         is_active=True,
     )
@@ -145,6 +148,7 @@ def seed_database(force: bool = False) -> None:
         total_weight_kg=0.85,
         status="reserved",
         created_at=datetime.now(timezone.utc),
+        pickup_deadline=deadline_utc(today(), "23:59"),
     )
     db.session.add(sample_order)
     db.session.flush()

@@ -15,13 +15,13 @@ def buy(c, pid, qty=1):
     return c.post("/orders/create")
 
 
-# ----------------------------------------------------------------- stok/order
+# ------------------------------------------------------------- stock/orders
 def test_order_reduces_stock_and_unpublished_merchant_blocked(world, client):
     b = client().login("b1@t.id")
     r = buy(b, world.pa_id, 2)
     assert r.status_code == 302 and "/pass" in r.headers["Location"]
     assert stock(world.pa_id) == 1
-    # produk toko pending tidak bisa dibeli
+    # a pending store cannot be ordered from
     assert client().login("b2@t.id").post(f"/cart/add/{world.pc_id}", {"quantity": 1}).status_code == 302
     assert Order.query.filter_by(merchant_id=world.mc_id).count() == 0
 
@@ -34,14 +34,14 @@ def test_no_oversell_between_two_buyers(world, client):
     r = b2.post("/orders/create", follow_redirects=True)
     assert stock(world.pa_id) == 0
     assert Order.query.count() == 1
-    assert "tidak tersedia" in r.get_data(as_text=True)
+    assert "no longer available" in r.get_data(as_text=True)
 
 
 def test_cart_rejects_mixed_merchants(world, client):
     b = client().login("b1@t.id")
     b.post(f"/cart/add/{world.pa_id}", {"quantity": 1})
     r = b.post(f"/cart/add/{world.pb_id}", {"quantity": 1}, follow_redirects=True)
-    assert "satu toko" in r.get_data(as_text=True).lower() or "dari Toko A" in r.get_data(as_text=True)
+    assert "items from Store A" in r.get_data(as_text=True)
     b.post("/orders/create")
     assert Order.query.one().merchant_id == world.ma_id
 
@@ -52,7 +52,7 @@ def test_cancel_restocks_once(world, client):
     code = Order.query.one().order_code
     assert stock(world.pa_id) == 1
     b.post(f"/orders/{code}/cancel")
-    b.post(f"/orders/{code}/cancel")  # kedua kali tidak boleh menambah stok lagi
+    b.post(f"/orders/{code}/cancel")  # the second time must not add stock again
     assert stock(world.pa_id) == 3
 
 
@@ -63,7 +63,7 @@ def test_expired_orders_restock(world, client, app):
     b = client().login("b1@t.id")
     buy(b, world.pa_id, 2)
     o = Order.query.one()
-    o.created_at = utcnow() - timedelta(hours=30)
+    o.pickup_deadline = utcnow() - timedelta(minutes=1)
     db.session.commit()
     assert expire_stale_orders() == 1
     assert stock(world.pa_id) == 3 and db.session.get(Order, o.id).status == "expired"
@@ -76,7 +76,7 @@ def test_order_code_is_random_not_sequential(world, client):
     assert code.startswith("LB-") and len(code) == 9
 
 
-# ------------------------------------------------------------------ otorisasi
+# ------------------------------------------------------------ authorisation
 def test_pickup_pass_only_for_owner(world, client):
     buy(client().login("b1@t.id"), world.pa_id)
     code = Order.query.one().order_code
@@ -103,7 +103,7 @@ def test_scanner_is_scoped_to_own_merchant(world, client):
     va.post("/vendor/scanner", {"order_code": code, "action": "complete"})
     db.session.expire_all()
     assert Order.query.one().status == "completed"
-    va.post("/vendor/scanner", {"order_code": code, "action": "cancel"})  # sudah selesai: tak bisa dibatalkan
+    va.post("/vendor/scanner", {"order_code": code, "action": "cancel"})  # completed orders cannot be cancelled
     db.session.expire_all()
     assert Order.query.one().status == "completed"
 
@@ -135,7 +135,7 @@ def test_logout_requires_post_and_csrf(world, client):
     assert c.get("/auth/logout").status_code == 405
     assert c.post("/auth/logout", csrf=False).status_code == 400
     assert c.post("/auth/logout").status_code == 302
-    assert c.get("/profile/impact").status_code == 302  # sudah logout
+    assert c.get("/profile/impact").status_code == 302  # signed out
 
 
 def test_all_state_changing_endpoints_need_csrf(world, client):
@@ -146,29 +146,29 @@ def test_all_state_changing_endpoints_need_csrf(world, client):
 
 def test_signup_validation(app, client):
     c = client()
-    assert c.post("/auth/sign-up", {"email": "bukan-email", "password": "password1"}).status_code == 400
+    assert c.post("/auth/sign-up", {"email": "not-an-email", "password": "password1"}).status_code == 400
     assert c.post("/auth/sign-up", {"email": "a@b.id", "password": "short"}).status_code == 400
     assert c.post("/auth/sign-up", {"email": "a@b.id", "password": "password1"}).status_code == 302
 
 
 def test_reapply_after_reject(world, client):
-    assert client().get("/merchant/register").status_code == 200  # tamu boleh mendaftar
+    assert client().get("/merchant/register").status_code == 200  # guests may register
     from models import Merchant
     admin = client().login("admin@t.id")
     admin.post(f"/admin/verifications/{world.mc_id}/action", {"action": "reject", "reason": "x"})
     vc = client().login("vc@t.id")
-    r = vc.post("/merchant/register", {"business_name": "Toko C Baru", "business_email": "c@c.id", "food_category": "Meals"})
+    r = vc.post("/merchant/register", {"business_name": "Store C New", "business_email": "c@c.id", "food_category": "Meals"})
     assert r.status_code == 302
     db.session.expire_all()
     m = db.session.get(Merchant, world.mc_id)
-    assert m.status == "pending" and m.business_name == "Toko C Baru" and m.rejection_reason is None
+    assert m.status == "pending" and m.business_name == "Store C New" and m.rejection_reason is None
     assert Merchant.query.filter_by(owner_id=world.vc_id).count() == 1
 
 
-# --------------------------------------------------------------------- produk
+# ----------------------------------------------------------------- products
 def product_form(**kw):
-    d = {"name": "Kue", "category": "Bakery", "original_price": "40000", "rescue_price": "18000",
-         "stock_qty": "3", "weight_kg": "0.5", "pickup_start": "19:00", "pickup_end": "21:00"}
+    d = {"name": "Cake", "category": "Bakery", "original_price": "40000", "rescue_price": "18000",
+         "stock_qty": "3", "weight_kg": "0.5", "pickup_start": "00:00", "pickup_end": "23:59"}
     d.update(kw)
     return d
 
@@ -177,11 +177,11 @@ def test_product_validation(world, client):
     va = client().login("va@t.id")
     assert va.post("/vendor/products/new", product_form(rescue_price="50000")).status_code == 400
     assert va.post("/vendor/products/new", product_form(stock_qty="abc")).status_code == 400
-    assert va.post("/vendor/products/new", product_form(pickup_end="18:00")).status_code == 400
+    assert va.post("/vendor/products/new", product_form(pickup_start="23:00", pickup_end="22:00")).status_code == 400
     assert va.post("/vendor/products/new", product_form(pickup_start="25:99")).status_code == 400
     assert va.post("/vendor/products/new", product_form(name="")).status_code == 400
     assert va.post("/vendor/products/new", product_form(original_price="40.000", rescue_price="18.500")).status_code == 302
-    assert Product.query.filter_by(name="Kue").one().rescue_price == 18500
+    assert Product.query.filter_by(name="Cake").one().rescue_price == 18500
 
 
 def test_bad_stock_delta_is_400_not_500(world, client):
@@ -200,11 +200,11 @@ def test_upload_is_resized_to_webp_and_served_with_cache(world, client):
     va = client().login("va@t.id")
     raw = _png()
     raw_size = len(raw.getvalue())
-    data = product_form(name="Foto")
+    data = product_form(name="Photo")
     data["photo"] = (raw, "../../evil name.png")
     r = va.post("/vendor/products/new", data, content_type="multipart/form-data")
     assert r.status_code == 302
-    p = Product.query.filter_by(name="Foto").one()
+    p = Product.query.filter_by(name="Photo").one()
     img = Image.open(io.BytesIO(p.image_data))
     assert img.format == "WEBP" and max(img.size) <= 1280
     assert len(p.image_data) < raw_size / 3
@@ -216,10 +216,10 @@ def test_upload_is_resized_to_webp_and_served_with_cache(world, client):
 
 def test_upload_rejects_non_images(world, client):
     va = client().login("va@t.id")
-    data = product_form(name="Palsu")
+    data = product_form(name="Fake")
     data["photo"] = (io.BytesIO(b"<?php echo 1; ?>"), "shell.png")
     assert va.post("/vendor/products/new", data, content_type="multipart/form-data").status_code == 400
-    assert Product.query.filter_by(name="Palsu").count() == 0
+    assert Product.query.filter_by(name="Fake").count() == 0
 
 
 def test_uploads_do_not_overwrite_each_other(world, client):
@@ -236,4 +236,4 @@ def test_pickup_pass_renders_real_qr(world, client):
     b = client().login("b1@t.id")
     buy(b, world.pa_id)
     html = b.get(f"/orders/{Order.query.one().order_code}/pass").get_data(as_text=True)
-    assert "<svg" in html and "Rp 18.000" in html and "Batalkan reservasi" in html
+    assert "<svg" in html and "Rp 18,000" in html and "Cancel reservation" in html

@@ -1,76 +1,70 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
-{% block title %}Tas Reservasi · Last Bite{% endblock %}
+{% block title %}Your bag · Last Bite{% endblock %}
+{% block body_pad %}{% endblock %}
+{% block nav %}{% with active_tab = '', desktop_only = true %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-sm md:max-w-3xl lg:max-w-5xl mx-auto min-h-screen flex flex-col bg-canvas-offwhite px-page-x md:px-8 py-6 gap-6">
-
+<main class="page">
   <header class="flex items-center justify-between gap-3">
     <div class="flex items-center gap-3">
-      <a href="{{ url_for('buyer.explore') }}" aria-label="Kembali ke Explore" class="w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-ink-dark hover:border-brand-green-ink transition-colors">{{ icon('back', 'w-[18px] h-[18px]', '2') }}</a>
-      <h1 class="font-headline text-headline-bar text-ink-dark">Tas Kamu</h1>
+      <a href="{{ url_for('buyer.explore') }}" aria-label="Back to Explore" class="icon-btn md:hidden">{{ icon('back', 'w-5 h-5', '2') }}</a>
+      <h1 class="page-title">Your bag</h1>
     </div>
     {% if items %}
-    <form method="post" action="{{ url_for('buyer.cart_clear') }}" onsubmit="return confirm('Kosongkan semua item di tas?')">
+    <form method="post" action="{{ url_for('buyer.cart_clear') }}" onsubmit="return confirm('Remove everything from your bag?')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" aria-label="Kosongkan tas" class="w-10 h-10 rounded-full bg-pure-white border border-border-hairline inline-flex items-center justify-center text-muted-ink hover:text-red-700 hover:border-red-200 transition-colors">{{ icon('x', 'w-[18px] h-[18px]') }}</button>
+      <button type="submit" class="press min-h-[44px] px-3 font-label text-label-md text-reject-ink hover:underline underline-offset-4">Empty bag</button>
     </form>
     {% endif %}
   </header>
 
   {% if items %}
-  <div class="flex-1 flex flex-col lg:grid lg:grid-cols-[1fr_380px] lg:items-start gap-6">
-    <div class="flex flex-col gap-5">
-      <section aria-label="Item reservasi" class="flex flex-col gap-3">
-        {% for entry in items %}
-        <article class="rounded-basket-item bg-pure-white border border-border-subtle p-3.5 flex items-center gap-3">
-          <a href="{{ url_for('buyer.food_detail', product_id=entry.product.id) }}" class="w-16 h-16 rounded-full overflow-hidden border border-border-subtle shrink-0">
-            <img src="{{ product_image(entry.product) }}" alt="{{ entry.product.name }}" width="64" height="64" loading="lazy" class="w-full h-full object-cover">
-          </a>
-          <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <h2 class="font-headline text-item-title text-ink-dark text-balance">{{ entry.product.name }}</h2>
-            <p class="font-body text-body-sm text-muted-ink truncate">{{ entry.product.merchant.business_name }}</p>
-            <span class="font-headline text-price-md text-ink-dark tabular-nums pt-0.5 whitespace-nowrap">{{ entry.subtotal|rp }}</span>
-          </div>
-          <div class="h-8 px-1.5 rounded-full bg-soft-sage inline-flex items-center gap-1 shrink-0">
-            {% for delta, label, ic in [(-1,'Kurangi','minus'),(1,'Tambah','plus')] %}
-              {% if delta == 1 %}<span class="w-5 text-center font-headline text-label-sm text-soft-sage-ink tabular-nums">{{ entry.qty }}</span>{% endif %}
-              <form method="post" action="{{ url_for('buyer.cart_update', product_id=entry.product.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="quantity" value="{{ entry.qty + delta }}">
-                <button type="submit" aria-label="{{ label }} {{ entry.product.name }}" {% if delta == 1 and entry.qty >= entry.product.stock_qty %}disabled{% endif %} class="w-6 h-6 rounded-full text-soft-sage-ink hover:bg-pure-white disabled:opacity-30 inline-flex items-center justify-center transition-colors">{{ icon(ic, 'w-3.5 h-3.5', '2') }}</button>
-              </form>
-            {% endfor %}
-          </div>
-        </article>
-        {% endfor %}
-      </section>
+  <div class="flex flex-col lg:grid lg:grid-cols-[1fr_380px] lg:items-start gap-5">
+    <section aria-label="Items" class="flex flex-col gap-3">
+      {% for entry in items %}
+      <article class="panel p-3.5 flex items-center gap-3">
+        <a href="{{ url_for('buyer.food_detail', product_id=entry.product.id) }}" class="skel-img w-16 h-16 rounded-full overflow-hidden shrink-0">
+          <img src="{{ product_image(entry.product) }}" alt="{{ entry.product.name }}" width="64" height="64" class="w-full h-full object-cover">
+        </a>
+        <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+          <h2 class="font-headline text-item-title text-ink-dark text-balance">{{ entry.product.name }}</h2>
+          <p class="font-body text-body-sm text-muted-ink truncate">{{ entry.product.merchant.business_name }}</p>
+          <span class="font-headline text-price-md tabular-nums whitespace-nowrap">{{ entry.subtotal|rp }}</span>
+        </div>
+        <div class="rounded-full border border-border-hairline inline-flex items-center shrink-0">
+          {% for delta, label, ic in [(-1,'Remove one','minus'),(1,'Add one','plus')] %}
+            {% if delta == 1 %}<span class="w-5 text-center font-headline text-label-md tabular-nums">{{ entry.qty }}</span>{% endif %}
+            <form method="post" action="{{ url_for('buyer.cart_update', product_id=entry.product.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="quantity" value="{{ entry.qty + delta }}">
+              <button type="submit" aria-label="{{ label }} {{ entry.product.name }}" {% if delta == 1 and entry.qty >= entry.product.stock_qty %}disabled{% endif %} class="press w-11 h-11 rounded-full hover:bg-sage-pill disabled:opacity-30 inline-flex items-center justify-center">{{ icon(ic, 'w-4 h-4', '2') }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </section>
 
-      <div class="rounded-card bg-pure-white border border-border-subtle px-4 py-3.5 flex items-center gap-2.5">
-        <span class="text-brand-green-ink">{{ icon('clock', 'w-5 h-5') }}</span>
-        <span class="font-label text-body-md text-ink-dark tabular-nums">Ambil sebelum {{ pickup_by }}</span>
-      </div>
-    </div>
-
-    <footer class="flex flex-col gap-5 pt-2 lg:pt-0 lg:bg-pure-white lg:border lg:border-border-subtle lg:rounded-card lg:p-5 lg:sticky lg:top-6">
-      <section aria-label="Ringkasan" class="flex flex-col gap-2.5 px-1 lg:px-0">
-        <div class="flex items-center justify-between gap-3"><span class="font-body text-body-sm text-muted-ink">Metode bayar</span><span class="font-label text-label-md text-ink-dark">Tunai saat ambil</span></div>
-        <div class="flex items-center justify-between gap-3"><span class="font-body text-body-sm text-muted-ink">Limbah makanan terselamatkan</span><span class="font-label text-label-md text-brand-green-ink tabular-nums">+{{ total_weight }} kg</span></div>
-        <div class="flex items-center justify-between gap-3"><span class="font-body text-body-sm text-muted-ink">Total hemat</span><span class="font-label text-label-md text-brand-green-ink tabular-nums">{{ total_saved|rp }}</span></div>
-        <div class="flex items-baseline justify-between gap-3 pt-1"><span class="font-label text-body-md text-ink-dark">Total bayar di toko</span><span class="font-headline text-total-lg text-ink-dark tabular-nums whitespace-nowrap">{{ total_price|rp }}</span></div>
-      </section>
-      <form method="post" action="{{ url_for('buyer.create_order') }}" {% if not current_user %}data-guest-gate data-next="{{ url_for('buyer.reservation') }}"{% endif %}>
+    <section aria-label="Summary" class="panel p-5 flex flex-col gap-2.5 lg:sticky lg:top-20">
+      <div class="flex justify-between gap-3 font-body text-body-md"><span class="text-muted-ink">Pick up before</span><span class="tabular-nums">{{ pickup_by }} today</span></div>
+      <div class="flex justify-between gap-3 font-body text-body-md"><span class="text-muted-ink">Payment</span><span>Cash at pickup</span></div>
+      <div class="flex justify-between gap-3 font-body text-body-md"><span class="text-muted-ink">Food saved</span><span class="tabular-nums">{{ total_weight }} kg</span></div>
+      <div class="flex justify-between gap-3 font-body text-body-md"><span class="text-muted-ink">You save</span><span class="text-brand-green-ink tabular-nums">{{ total_saved|rp }}</span></div>
+      <div class="flex items-baseline justify-between gap-3 pt-2 border-t border-border-subtle"><span class="font-label text-body-md">Total</span><span class="font-headline text-total-lg tabular-nums whitespace-nowrap">{{ total_price|rp }}</span></div>
+      <form method="post" action="{{ url_for('buyer.create_order') }}" class="pt-2" {% if not current_user %}data-guest-gate data-next="{{ url_for('buyer.reservation') }}"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="press w-full h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center justify-center tabular-nums">Buat QR Pass — {{ total_price|rp }}</button>
+        <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+        <button type="submit" class="btn btn-primary btn-block">Reserve and get QR Pass</button>
       </form>
-    </footer>
+      <p class="field-hint">You can hold up to 2 reservations at a time.</p>
+    </section>
   </div>
   {% else %}
-  <div class="flex-1 flex flex-col items-center justify-center text-center gap-3 py-16">
-    <span class="w-16 h-16 rounded-full bg-soft-sage text-brand-green-ink inline-flex items-center justify-center">{{ icon('bag', 'w-7 h-7') }}</span>
-    <h2 class="font-headline text-section-md text-ink-dark">Tas kamu masih kosong</h2>
-    <p class="font-body text-body-sm text-muted-ink max-w-xs">Pilih paket surplus dari toko terdekat untuk mulai menyelamatkan makanan.</p>
-    <a href="{{ url_for('buyer.explore') }}" class="mt-2 h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center">Jelajahi paket</a>
+  <div class="panel flex flex-col items-center text-center gap-3 p-10">
+    <h2 class="font-headline text-section-md">Your bag is empty</h2>
+    <p class="font-body text-body-sm text-muted-ink max-w-xs">Add surplus food from a store to reserve it.</p>
+    <a href="{{ url_for('buyer.explore') }}" class="btn btn-primary mt-1">Browse food</a>
   </div>
   {% endif %}
-</div>
+</main>
 {% endblock %}

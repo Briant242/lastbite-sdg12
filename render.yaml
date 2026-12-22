@@ -20,11 +20,11 @@ services:
           property: connectionString
       - key: PYTHON_VERSION
         value: "3.12.8"
-      # Akun admin pertama dibuat dari dua variabel ini (isi di dashboard Render):
+      # The first admin account is created from these two variables (set them in the Render dashboard):
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      # Set "1" jika ingin akun demo (buyer/vendor/admin123) di production:
+      # Set "1" to create the demo accounts (buyer/vendor/admin123) in production:
       - key: SEED_DEMO
         value: "0"

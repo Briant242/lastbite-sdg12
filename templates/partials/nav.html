@@ -1,0 +1,37 @@
+{% from 'partials/icons.html' import icon %}
+{# One navigation for every role. Phone: tab bar at the bottom. md and up: bar at the top.
+   Variables: active_tab, desktop_only (focused screens have no phone tab bar). #}
+{% if current_user and current_user.role == 'admin' %}
+  {% set tabs = [('verify','Approvals','check',url_for('admin.verifications'),false),('users','Users','user',url_for('admin.users'),false),('explore','Explore','home',url_for('buyer.explore'),false),('account','Account','settings',url_for('account.settings'),false)] %}
+  {% set nav_label = 'Admin menu' %}
+{% elif current_user and current_user.role == 'vendor' and current_user.merchant and current_user.merchant.is_approved %}
+  {% set tabs = [('dashboard','Store','store',url_for('vendor.dashboard'),false),('add','Add','plus',url_for('vendor.add_product'),false),('scan','Scan','scan',url_for('vendor.scanner'),false),('explore','Explore','home',url_for('buyer.explore'),false),('account','Account','settings',url_for('account.settings'),false)] %}
+  {% set nav_label = 'Vendor menu' %}
+{% elif current_user and current_user.role == 'vendor' %}
+  {% set tabs = [('pending','Status','clock',url_for('vendor.pending'),false),('explore','Explore','home',url_for('buyer.explore'),false),('account','Account','settings',url_for('account.settings'),false)] %}
+  {% set nav_label = 'Vendor menu' %}
+{% else %}
+  {% set tabs = [('explore','Explore','home',url_for('buyer.explore'),false),('nearby','Nearby','map',url_for('buyer.nearby'),false),('orders','Pass','qr',url_for('buyer.latest_pass'),true),('profile','Profile','user',url_for('buyer.impact_profile'),true)] %}
+  {% set nav_label = 'Main navigation' %}
+{% endif %}
+<nav aria-label="{{ nav_label }}" class="vt-nav {{ 'max-md:hidden' if desktop_only }} fixed bottom-0 inset-x-0 z-30 bg-pure-white border-t border-border-hairline pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:bottom-auto md:border-t-0 md:border-b md:pb-0">
+  <div class="mx-auto max-w-lg md:max-w-6xl md:px-8 md:h-16 md:flex md:items-center md:gap-6">
+    <a href="{{ url_for('buyer.explore') }}" class="hidden md:inline-flex items-center min-h-[44px] font-headline text-lg text-ink-dark tracking-tight">Last Bite</a>
+    <div class="grid md:flex md:flex-1 md:gap-1" style="grid-template-columns: repeat({{ tabs|length }}, minmax(0, 1fr))">
+      {% for key, label, ic, href, needs_login in tabs %}
+        {% set on = active_tab == key %}
+        <a href="{{ href }}" {% if on %}aria-current="page"{% endif %} {% if needs_login and not current_user %}data-guest-gate data-next="{{ href }}"{% endif %}
+           class="press flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-2 h-16 md:h-11 md:px-4 md:rounded-full font-label text-label-xs md:text-label-md {{ 'text-brand-green-ink md:bg-soft-sage' if on else 'text-muted-ink hover:text-ink-dark' }}">
+          {{ icon(ic, 'w-5 h-5', '2' if on else '1.5') }}<span>{{ label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+    <div class="hidden md:flex items-center gap-2">
+      {% if not current_user or current_user.role == 'buyer' %}
+      <a href="{{ url_for('buyer.reservation') }}" aria-label="Your bag{{ ', ' ~ cart_count ~ ' items' if cart_count }}" class="icon-btn relative">{{ icon('bag', 'w-5 h-5') }}
+        {% if cart_count %}<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green-solid text-pure-white font-label text-label-xs inline-flex items-center justify-center tabular-nums">{{ cart_count }}</span>{% endif %}</a>
+      {% endif %}
+      {% if not current_user %}<a href="{{ url_for('auth.sign_in', next=request.full_path.rstrip('?')) }}" class="btn btn-primary">Sign in</a>{% endif %}
+    </div>
+  </div>
+</nav>

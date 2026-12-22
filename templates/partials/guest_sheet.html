@@ -1,17 +1,14 @@
-{% from 'partials/icons.html' import icon %}
-{# Bottom sheet iOS untuk Tamu: muncul saat menekan fitur yang butuh login (QR Pass / Profil / Buat QR Pass). #}
+{# Sheet for guests who tap something that needs an account (Pass, Profile, checkout). #}
 <dialog id="guest-sheet" class="sheet" aria-labelledby="guest-sheet-title" data-signin="{{ url_for('auth.sign_in') }}" data-signup="{{ url_for('auth.sign_up') }}">
-  <div class="sheet-panel mx-auto w-full max-w-md bg-pure-white rounded-t-sheet md:rounded-[28px] shadow-2xl px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pt-8 flex flex-col items-center text-center gap-4">
-    <span class="md:hidden w-10 h-1 rounded-full bg-border-hairline" aria-hidden="true"></span>
-    <span class="w-16 h-16 rounded-full bg-soft-sage text-brand-green-ink inline-flex items-center justify-center mt-2 md:mt-0">{{ icon('qr', 'w-8 h-8', '1.6') }}</span>
+  <div class="sheet-panel mx-auto w-full max-w-md bg-pure-white rounded-t-sheet md:rounded-card-outer px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pt-8 flex flex-col gap-4">
     <div class="flex flex-col gap-1.5">
-      <h2 id="guest-sheet-title" class="font-headline text-headline-sheet text-ink-dark">Perlu Masuk untuk QR Pass</h2>
-      <p class="font-body text-body-md text-muted-ink text-balance">Saat ini kamu berada di Mode Tamu. Masuk atau daftar dulu untuk melihat QR Pass, menyimpan pesanan, dan melacak dampakmu.</p>
+      <h2 id="guest-sheet-title" class="font-headline text-headline-sheet text-ink-dark">Sign in to get your QR Pass</h2>
+      <p class="font-body text-body-md text-muted-ink">An account keeps your reservations and pickup passes. Your bag stays as it is.</p>
     </div>
-    <div class="w-full flex flex-col gap-2.5 pt-1">
-      <a data-sheet-signin href="{{ url_for('auth.sign_in') }}" class="btn btn-primary w-full rounded-cta-pill">Masuk</a>
-      <a data-sheet-signup href="{{ url_for('auth.sign_up') }}" class="btn btn-outline w-full rounded-cta-pill">Daftar Akun</a>
-      <button type="button" data-sheet-close class="press h-11 rounded-cta-pill font-label text-label-md text-muted-ink hover:text-ink-dark">Nanti Saja</button>
+    <div class="flex flex-col gap-2.5">
+      <a data-sheet-signin href="{{ url_for('auth.sign_in') }}" class="btn btn-primary btn-block">Sign in</a>
+      <a data-sheet-signup href="{{ url_for('auth.sign_up') }}" class="btn btn-outline btn-block">Create account</a>
+      <button type="button" data-sheet-close class="press min-h-[44px] font-label text-label-md text-muted-ink hover:text-ink-dark">Not now</button>
     </div>
   </div>
 </dialog>
@@ -31,16 +28,17 @@
     if(closing||!d.open)return; closing=true; d.dataset.open='false';
     setTimeout(function(){d.close(); if(last&&last.focus)last.focus();}, reduce?0:300);
   }
+  // capture phase: runs before the loading handlers, which skip cancelled events
   document.addEventListener('click',function(e){
-    var el=e.target.closest('[data-guest-gate]'); if(!el)return;
-    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+    var el=e.target.closest('[data-guest-gate]:not(form)'); if(!el)return;
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
     e.preventDefault(); open(el.dataset.next||el.getAttribute('href'));
-  });
+  },true);
   document.addEventListener('submit',function(e){
     var f=e.target; if(!f.matches||!f.matches('form[data-guest-gate]'))return;
     e.preventDefault(); open(f.dataset.next);
-  });
+  },true);
   d.addEventListener('click',function(e){ if(e.target===d||e.target.closest('[data-sheet-close]'))close(); });
-  d.addEventListener('cancel',function(e){ e.preventDefault(); close(); }); // ESC
+  d.addEventListener('cancel',function(e){ e.preventDefault(); close(); });
 })();
 </script>

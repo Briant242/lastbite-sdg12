@@ -1,69 +1,49 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
-{% block title %}Profil & Dampak · Last Bite{% endblock %}
-{% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
+{% block title %}Profile · Last Bite{% endblock %}
+{% block nav %}{% with active_tab = 'profile' %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-sm md:max-w-2xl lg:max-w-3xl mx-auto min-h-screen bg-pure-white flex flex-col">
-  <div class="flex-1 flex flex-col">
-    <header class="px-5 pt-6 pb-5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-full bg-olive-tint border border-border-hairline flex items-center justify-center shrink-0" aria-hidden="true">
-          <span class="font-sans text-sm font-semibold text-olive-sage uppercase">{{ (user.name or user.email)[:2] }}</span>
-        </div>
-        <div class="flex flex-col min-w-0">
-          <h1 class="font-sans text-user-name text-ink-charcoal truncate">{{ user.name or "Pengguna" }}</h1>
-          <p class="font-sans text-user-email text-muted-gray truncate">{{ user.email }}</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <a href="{{ url_for('account.settings') }}" aria-label="Pengaturan akun" class="w-9 h-9 rounded-sharp text-muted-gray hover:text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center transition-colors">{{ icon('settings', 'w-5 h-5') }}</a>
-        <form method="post" action="{{ url_for('auth.logout') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" aria-label="Keluar" class="w-9 h-9 rounded-sharp text-muted-gray hover:text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center transition-colors">{{ icon('logout', 'w-5 h-5') }}</button>
-        </form>
-      </div>
-    </header>
+<main class="page page-narrow">
+  <header class="flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="page-title truncate">{{ user.name or 'Your profile' }}</h1>
+      <p class="font-body text-body-sm text-muted-ink truncate">{{ user.email }}</p>
+    </div>
+    <a href="{{ url_for('account.settings') }}" aria-label="Account settings" class="icon-btn">{{ icon('settings', 'w-5 h-5') }}</a>
+  </header>
 
-    <section aria-label="Total makanan terselamatkan" class="px-5 pb-7">
-      <div class="w-full rounded-card bg-olive-sage p-5 md:p-7 text-pure-white flex flex-col gap-4">
-        <div class="flex flex-col gap-1">
-          <span class="font-sans text-impact-label opacity-90">Total makanan terselamatkan (SDG 12)</span>
-          <p class="font-sans text-impact-figure tabular-nums">{{ '%.2f'|format(total_weight_kg) }} kg</p>
-        </div>
-        <hr class="border-0 border-t border-olive-divider">
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <span class="font-sans text-impact-sub opacity-95 tabular-nums">{{ total_meals }} paket diambil</span>
-          <span class="font-sans text-impact-sub opacity-95 tabular-nums">{{ total_saved|rp }} dihemat</span>
-          <span class="font-sans text-impact-sub opacity-95 tabular-nums">{{ co2_avoided_kg }} kg CO₂e dihindari</span>
-        </div>
-      </div>
-    </section>
+  <section aria-label="Food you saved" class="rounded-card bg-brand-green-solid text-pure-white p-5 md:p-7 flex flex-col gap-3">
+    <div>
+      <p class="font-label text-impact-label">Food you have collected</p>
+      <p class="font-headline text-impact-figure tabular-nums">{{ '%.2f'|format(total_weight_kg) }} kg</p>
+    </div>
+    <p class="border-t border-pure-white/25 pt-3 flex flex-wrap gap-x-5 gap-y-1 font-label text-impact-sub tabular-nums">
+      <span>{{ total_meals }} items</span><span>{{ total_saved|rp }} saved</span><span>about {{ co2_avoided_kg }} kg CO₂e avoided</span>
+    </p>
+  </section>
 
-    <main class="px-5 flex flex-col">
-      <h2 class="font-sans text-section-head text-ink-charcoal pb-3">Riwayat reservasi</h2>
-      <hr class="border-0 border-t border-divider-hairline">
-      {% if orders %}
-      <ul class="divide-y divide-divider-hairline">
-        {% for o in orders %}
-        <li>
-          <a href="{{ url_for('buyer.pickup_pass', order_code=o.order_code) }}" class="py-3.5 flex items-center justify-between gap-3 hover:bg-hover-subtle -mx-2 px-2 rounded-sharp transition-colors">
-            <div class="flex flex-col gap-0.5 min-w-0">
-              <span class="font-sans text-row-title text-ink-charcoal truncate">{{ o.merchant.business_name }}</span>
-              <span class="font-sans text-row-meta text-muted-gray tabular-nums">#{{ o.order_code }} · {{ o.created_at.strftime('%d %b %Y, %H:%M') }} · {{ o.total_price|rp }}</span>
-            </div>
-            <span class="font-sans text-row-kg tabular-nums shrink-0 text-right {{ 'text-olive-sage' if o.status in ('completed','reserved') else 'text-muted-gray' }}">
-              {% if o.status == 'completed' %}+{{ o.total_weight_kg }} kg{% elif o.status == 'reserved' %}Menunggu{% elif o.status == 'cancelled' %}Dibatalkan{% else %}Kedaluwarsa{% endif %}
-            </span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="py-8 text-center font-sans text-row-meta text-muted-gray">Belum ada reservasi. Mulai selamatkan makanan pertamamu!</p>
-      {% endif %}
-      <hr class="border-0 border-t border-divider-hairline">
-    </main>
-  </div>
-  <div class="mt-6">{% with active_tab = 'profile' %}{% include 'partials/buyer_nav.html' %}{% endwith %}</div>
-</div>
+  <section aria-labelledby="history" class="panel px-4">
+    <h2 id="history" class="font-headline text-section-title py-3 border-b border-border-subtle">Reservations</h2>
+    {% if orders %}
+    <ul class="divide-y divide-border-subtle">
+      {% for o in orders %}
+      <li>
+        <a href="{{ url_for('buyer.pickup_pass', order_code=o.order_code) }}" class="press py-3.5 flex items-center justify-between gap-3">
+          <span class="flex flex-col min-w-0">
+            <span class="font-label text-row-title truncate">{{ o.merchant.business_name }}</span>
+            <span class="font-body text-row-meta text-muted-ink tabular-nums">#{{ o.order_code }} · {{ o.created_at|localtime }} · <span class="whitespace-nowrap">{{ o.total_price|rp }}</span></span>
+            {% if o.cancel_reason %}<span class="font-body text-row-meta text-muted-ink">{{ o.cancel_reason }}</span>{% endif %}
+          </span>
+          <span class="font-label text-label-md shrink-0 {{ 'text-brand-green-ink' if o.status in ('completed','reserved') else 'text-muted-ink' }}">
+            {{ {'completed':'Collected','reserved':'To pick up','cancelled':'Cancelled'}.get(o.status, 'Expired') }}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="py-8 text-center font-body text-body-sm text-muted-ink">No reservations yet. Reserve food from Explore and it will show up here.</p>
+    {% endif %}
+  </section>
+</main>
 {% endblock %}

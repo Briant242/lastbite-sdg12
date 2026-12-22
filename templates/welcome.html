@@ -1,28 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Last Bite · Selamatkan makanan surplus{% endblock %}
+{% block title %}Last Bite · Save surplus food{% endblock %}
 {% block body_class %}bg-brand-green-solid text-pure-white font-body antialiased{% endblock %}
+{% block body_pad %}{% endblock %}
 {% block content %}
 <div class="w-full max-w-sm md:max-w-2xl lg:max-w-6xl mx-auto min-h-screen flex flex-col justify-between px-page-x md:px-10 py-8 lg:py-12">
   <span class="font-headline text-xl tracking-tight">Last Bite</span>
 
   <div class="flex-1 flex flex-col lg:flex-row lg:items-center lg:gap-16 items-center justify-center gap-8 py-8">
     <div class="w-60 h-60 md:w-72 md:h-72 lg:w-[420px] lg:h-[420px] lg:order-2 shrink-0 rounded-full overflow-hidden bg-pure-white border-4 border-pure-white/20">
-      <img fetchpriority="high" decoding="async" src="{{ url_for('static', filename='images/welcome.webp') }}" alt="Hidangan segar di atas piring putih bulat" width="420" height="420" class="w-full h-full object-cover">
+      <img fetchpriority="high" decoding="async" src="{{ url_for('static', filename='images/welcome.webp') }}" alt="A fresh meal on a round white plate" width="420" height="420" class="w-full h-full object-cover">
     </div>
     <div class="flex flex-col items-center lg:items-start text-center lg:text-left gap-3 lg:flex-1 lg:order-1">
-      <h1 class="font-headline text-headline-lg-mobile md:text-4xl lg:text-5xl lg:leading-[1.1] text-pure-white text-balance">Selamatkan makanan surplus sebelum terbuang.</h1>
-      <p class="font-body text-body-md text-pure-white/90 text-pretty max-w-xs md:max-w-md">Beli makanan menjelang tutup dari toko terdekat dengan harga hemat dan dukung SDG 12.</p>
+      <h1 class="font-headline text-headline-lg-mobile md:text-4xl lg:text-5xl lg:leading-[1.1] text-pure-white text-balance">Save surplus food before it is wasted.</h1>
+      <p class="font-body text-body-md text-pure-white/90 text-pretty max-w-xs md:max-w-md">Buy food from nearby stores around closing time, at a lower price, and support SDG 12.</p>
       <div class="hidden lg:flex flex-col gap-3 pt-4 w-full max-w-xs">
-        <a href="{{ url_for('buyer.explore') }}" class="w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Mulai Jelajah</a>
+        <a href="{{ url_for('buyer.explore') }}" class="w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Start exploring</a>
       </div>
     </div>
   </div>
 
   <footer class="flex flex-col items-center lg:items-start gap-3 lg:max-w-xs">
-    <a href="{{ url_for('buyer.explore') }}" class="lg:hidden w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Mulai Jelajah</a>
+    <a href="{{ url_for('buyer.explore') }}" class="lg:hidden w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Start exploring</a>
     <div class="flex items-center gap-4 font-label text-label-sm">
-      <a href="{{ url_for('auth.sign_in') }}" class="underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Masuk</a>
-      <a href="{{ url_for('auth.partner_portal') }}" class="underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Portal Mitra</a>
+      <a href="{{ url_for('auth.sign_in') }}" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Sign in</a>
+      <a href="{{ url_for('auth.partner_portal') }}" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] underline underline-offset-4 text-pure-white/90 hover:text-pure-white">Vendor portal</a>
     </div>
   </footer>
 </div>

@@ -1,82 +1,72 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
 {% block title %}{{ product.name }} · Last Bite{% endblock %}
-{% block body_class %}bg-pure-white text-ink-dark font-body antialiased{% endblock %}
+{% block body_class %}bg-pure-white text-ink-dark{% endblock %}
+{% block body_pad %}{% endblock %}
+{% block nav %}{% with active_tab = 'explore', desktop_only = true %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-sm md:max-w-3xl lg:max-w-5xl mx-auto min-h-screen bg-pure-white flex flex-col">
-  <div class="flex-1 flex flex-col lg:flex-row lg:gap-10 lg:px-8 lg:pt-8">
+{% set can_order = product.is_available and (not current_user or current_user.role == 'buyer' or (current_user.role == 'vendor' and (not current_user.merchant or current_user.merchant.id != product.merchant_id))) %}
+<main class="page !pb-0 md:!pb-8 lg:flex-row lg:gap-10">
+  <div class="lg:w-1/2">
+    <div data-photo="{{ product.id }}" class="skel-img relative w-full aspect-[4/3] lg:aspect-square rounded-photo overflow-hidden">
+      <img src="{{ product_image(product) }}" alt="{{ product.name }}" width="640" height="480" fetchpriority="high" class="w-full h-full object-cover">
+      <a href="{{ url_for('buyer.explore') }}" data-back aria-label="Back" class="icon-btn absolute top-3 left-3">{{ icon('back', 'w-5 h-5', '2') }}</a>
+    </div>
+  </div>
 
-    <div class="px-4 pt-4 shrink-0 lg:w-1/2 lg:px-0 lg:pt-0">
-      <div class="vt-product relative w-full aspect-[3/4] max-h-[372px] md:max-h-[460px] lg:max-h-none lg:aspect-[4/5] rounded-photo overflow-hidden bg-sage-pill" style="view-transition-name: product-img-{{ product.id }}">
-        <img src="{{ product_image(product) }}" alt="{{ product.name }}" width="640" height="478" fetchpriority="high" decoding="async" class="w-full h-full object-cover object-[50%_40%]">
-        <a href="{{ url_for('buyer.explore') }}" onclick="if(history.length>1){history.back();return false;}" aria-label="Kembali" class="absolute top-3.5 left-3.5 w-9 h-9 rounded-full bg-glass-white hover:bg-glass-white-hover backdrop-blur-md text-ink-dark inline-flex items-center justify-center press">{{ icon('back', 'w-[18px] h-[18px]', '2') }}</a>
-      </div>
+  <div class="flex-1 flex flex-col gap-3 min-w-0">
+    <div class="flex items-center justify-between gap-3">
+      <span class="font-label text-label-md text-muted-ink">{{ product.merchant.business_name }}</span>
+      <span class="font-label text-label-sm shrink-0 {{ 'text-brand-green-ink' if product.is_available else 'text-red-700' }}">
+        {% if product.is_available %}{{ product.stock_qty }} left{% elif product.stock_qty < 1 %}Sold out{% elif not product.is_listing_open %}Closed for today{% else %}Not available{% endif %}
+      </span>
+    </div>
+    <h1 class="font-headline text-headline-editorial text-ink-dark text-balance lg:text-4xl lg:leading-tight">{{ product.name }}</h1>
+    <div class="flex flex-wrap items-baseline gap-x-2.5">
+      <span id="price" class="font-headline text-price-xl text-ink-dark tabular-nums whitespace-nowrap">{{ product.rescue_price|rp }}</span>
+      <s id="price-strike" class="font-body text-price-strike-md text-muted-ink tabular-nums whitespace-nowrap">{{ product.original_price|rp }}</s>
+      <span class="font-label text-label-sm text-brand-green-ink">{{ product.discount_percent }}% off</span>
+    </div>
+    {% if product.description %}<p class="font-body text-body-md text-muted-ink text-pretty">{{ product.description }}</p>{% endif %}
+
+    <dl class="border-y border-border-subtle py-3 grid grid-cols-3 gap-3">
+      <div><dt class="font-label text-label-xs text-muted-ink">Pick up</dt><dd class="font-headline text-label-lg tabular-nums">{{ product.pickup_start }}–{{ product.pickup_end }}</dd></div>
+      <div><dt class="font-label text-label-xs text-muted-ink">Weight</dt><dd class="font-headline text-label-lg tabular-nums">{{ product.weight_kg }} kg</dd></div>
+      {% if product.merchant.distance_km is not none %}<div><dt class="font-label text-label-xs text-muted-ink">Distance</dt><dd class="font-headline text-label-lg tabular-nums">{{ product.merchant.distance_km }} km</dd></div>{% endif %}
+    </dl>
+
+    <div>
+      <p class="font-body text-body-sm text-ink-dark">{{ product.merchant.address }}</p>
+      <p class="font-body text-body-sm text-muted-ink">Pay in cash at the counter.</p>
+      <a href="https://www.google.com/maps/search/?api=1&query={{ (product.merchant.business_name ~ ' ' ~ product.merchant.address)|urlencode }}" target="_blank" rel="noopener" class="text-link gap-1.5">{{ icon('nav', 'w-4 h-4') }}Directions</a>
     </div>
 
-    <form method="post" action="{{ url_for('buyer.cart_add', product_id=product.id) }}" class="flex-1 flex flex-col lg:py-2">
+    <form method="post" action="{{ url_for('buyer.cart_add', product_id=product.id) }}" class="mt-auto sticky bottom-0 -mx-5 px-5 md:mx-0 md:px-0 py-3 bg-pure-white border-t border-border-subtle md:border-0 flex items-center gap-3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <main class="flex-1 px-5 pt-4 pb-4 lg:px-0 flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-3">
-          <span class="font-label text-label-md text-muted-ink">{{ product.merchant.business_name }}</span>
-          <span class="font-label text-label-sm shrink-0 {{ 'text-brand-green-ink' if product.stock_qty > 0 else 'text-red-700' }}">{{ product.stock_qty }} porsi tersisa</span>
-        </div>
-
-        <h1 class="font-headline text-headline-editorial text-ink-dark text-balance lg:text-4xl lg:leading-tight">{{ product.name }}</h1>
-
-        <div class="flex flex-wrap items-baseline gap-x-2.5">
-          <span id="editorial-price" class="font-headline text-price-xl text-ink-dark tabular-nums whitespace-nowrap">{{ product.rescue_price|rp }}</span>
-          <span id="editorial-strike" class="font-body text-price-strike-md text-muted-ink line-through tabular-nums whitespace-nowrap">{{ product.original_price|rp }}</span>
-          <span class="font-label text-label-sm text-brand-green-ink">Hemat {{ product.discount_percent }}%</span>
-        </div>
-
-        <p class="font-body text-body-sm text-muted-ink text-pretty">{{ product.description or 'Makanan berkualitas dari dapur hari ini, siap diambil sebelum toko tutup.' }}</p>
-
-        <hr class="border-0 border-t border-border-subtle my-0.5">
-        <div class="grid grid-cols-3 gap-3 py-0.5">
-          <div class="flex flex-col gap-0.5"><span class="font-label text-label-xs text-muted-ink">Ambil sebelum</span><span class="font-headline text-label-lg text-ink-dark tabular-nums">{{ product.pickup_end }}</span></div>
-          <div class="flex flex-col gap-0.5"><span class="font-label text-label-xs text-muted-ink">Jarak</span><span class="font-headline text-label-lg text-ink-dark tabular-nums">{{ product.merchant.distance_km }} km</span></div>
-          <div class="flex flex-col gap-0.5"><span class="font-label text-label-xs text-muted-ink">SDG 12 terselamatkan</span><span class="font-headline text-label-lg text-brand-green-ink tabular-nums">+{{ product.weight_kg }} kg</span></div>
-        </div>
-        <hr class="border-0 border-t border-border-subtle my-0.5">
-
-        <div class="flex items-start gap-2 text-muted-ink">
-          <span class="mt-0.5 shrink-0">{{ icon('pin', 'w-4 h-4') }}</span>
-          <span class="font-body text-label-sm text-muted-ink text-pretty">{{ product.merchant.address }} — bayar tunai di kasir</span>
-        </div>
-
-        <div class="relative w-full h-[110px] md:h-[140px] rounded-2xl border border-border-subtle overflow-hidden bg-sage-pill">
-          <svg viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full" aria-hidden="true">
-            <rect width="320" height="110" fill="#F4F7F2"/>
-            <path d="M-10 78 L120 62 L210 70 L330 40" stroke="#fff" stroke-width="9" fill="none"/>
-            <path d="M80 -5 L100 62 L90 120" stroke="#fff" stroke-width="7" fill="none"/>
-            <path d="M200 -5 L212 70 L230 120" stroke="#fff" stroke-width="6" fill="none"/>
-            <rect x="120" y="14" width="56" height="34" rx="6" fill="#E6F0E2"/><rect x="228" y="60" width="64" height="32" rx="6" fill="#E6F0E2"/><rect x="14" y="12" width="52" height="40" rx="6" fill="#E6F0E2"/>
-          </svg>
-          <div class="absolute inset-0 flex items-center justify-center pointer-events-none"><div class="w-8 h-8 rounded-full bg-soft-sage flex items-center justify-center text-brand-green-ink">{{ icon('pin', 'w-4 h-4', '2') }}</div></div>
-          <a href="https://www.google.com/maps/search/?api=1&query={{ (product.merchant.business_name ~ ' ' ~ product.merchant.address)|urlencode }}" target="_blank" rel="noopener" class="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-full bg-pure-white hover:bg-sage-pill border border-border-subtle text-ink-dark inline-flex items-center gap-1.5 transition-colors">{{ icon('nav', 'w-3.5 h-3.5') }}<span class="font-label text-label-xs">Petunjuk arah</span></a>
-        </div>
-      </main>
-
-      <footer class="mt-auto sticky bottom-0 px-5 py-3.5 lg:px-0 bg-pure-white border-t border-border-subtle lg:border-0 flex items-center gap-3">
-        <div class="h-12 px-1.5 rounded-full bg-pure-white border border-border-subtle inline-flex items-center gap-1.5 shrink-0">
-          <button id="qty-minus" type="button" aria-label="Kurangi" class="press w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
-          <span id="qty-value" class="w-5 text-center font-headline text-label-lg text-ink-dark tabular-nums">1</span>
-          <input type="hidden" name="quantity" id="qty-input" value="1">
-          <button id="qty-plus" type="button" aria-label="Tambah" class="press w-8 h-8 rounded-full text-ink-dark hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
-        </div>
-        <button type="submit" {% if not product.is_available %}disabled{% endif %} class="press flex-1 h-12 px-4 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover disabled:bg-border-hairline disabled:text-muted-ink text-pure-white font-headline text-label-lg inline-flex items-center justify-center">Reservasi &amp; dapatkan QR Pass</button>
-      </footer>
+      {% if can_order %}
+      <div class="h-12 rounded-full border border-border-hairline inline-flex items-center shrink-0">
+        <button id="qty-minus" type="button" aria-label="Fewer" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
+        <output id="qty-value" class="w-6 text-center font-headline text-label-lg tabular-nums">1</output>
+        <input type="hidden" name="quantity" id="qty-input" value="1">
+        <button id="qty-plus" type="button" aria-label="More" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
+      </div>
+      <button type="submit" class="btn btn-primary flex-1 h-12">Add to bag</button>
+      {% else %}
+      <a href="{{ url_for('buyer.explore') }}" class="btn btn-outline btn-block">{{ 'Back to listings' }}</a>
+      {% endif %}
     </form>
   </div>
-</div>
+</main>
+{% if can_order %}
 <script>
 (function(){
   var qty=1,max=Math.min({{ product.stock_qty }},20),unit={{ product.rescue_price }},orig={{ product.original_price }};
-  var fmt=function(n){return 'Rp '+new Intl.NumberFormat('id-ID').format(n);};
+  var fmt=function(n){return 'Rp '+n.toLocaleString('en-US');};
   function render(){document.getElementById('qty-value').textContent=qty;document.getElementById('qty-input').value=qty;
-    document.getElementById('editorial-price').textContent=fmt(qty*unit);document.getElementById('editorial-strike').textContent=fmt(qty*orig);}
+    document.getElementById('price').textContent=fmt(qty*unit);document.getElementById('price-strike').textContent=fmt(qty*orig);}
   document.getElementById('qty-minus').onclick=function(){if(qty>1){qty--;render();}};
   document.getElementById('qty-plus').onclick=function(){if(qty<max){qty++;render();}};
 })();
 </script>
+{% endif %}
 {% endblock %}

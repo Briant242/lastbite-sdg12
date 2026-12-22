@@ -1,60 +1,65 @@
 # Last Bite (SDG 12)
 
-Aplikasi penyelamatan makanan surplus: merchant menjual makanan dengan harga rescue, pembeli reservasi dan ambil dengan QR pass.
+A food-rescue app: stores sell surplus food at a lower price, buyers reserve it and collect it with a QR pass.
 
-## Menjalankan (lokal)
+## Run locally
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python app.py          # DB SQLite dibuat/dimigrasi otomatis, data demo di-seed
+python app.py
 ```
 
-DB lama di `instance/lastbite.db` otomatis di-stamp dan dimigrasi (harga dikali 1000, kolom audit ditambah).
+The SQLite database is created or migrated on start, and demo data is added outside production.
+An existing `instance/lastbite.db` is upgraded in place. Back it up first.
 
-## Environment variable
+## Environment variables
 
-| Variabel | Keterangan |
+| Variable | Meaning |
 |---|---|
-| `APP_ENV` | `production` mewajibkan `SECRET_KEY` dan mengaktifkan cookie Secure |
-| `SECRET_KEY` | wajib di production |
-| `DATABASE_URL` | Postgres/SQLite (`postgres://` otomatis diubah) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | membuat akun admin saat start (production) |
-| `SEED_DEMO` | `1`/`0`, default hanya aktif di non-production |
+| `APP_ENV` | `production` requires `SECRET_KEY`, turns on Secure cookies and trusts one proxy |
+| `SECRET_KEY` | required in production |
+| `DATABASE_URL` | PostgreSQL or SQLite (`postgres://` is converted) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | creates the admin account at start |
+| `SEED_DEMO` | `1` or `0`; on by default outside production |
+| `APP_TIMEZONE` | timezone for pickup times, default `Asia/Jakarta` |
 
-## Perintah
+## Commands
 
 ```bash
-flask db upgrade                 # jalankan migrasi
-flask seed                       # data demo
+flask db upgrade
+flask seed
 flask create-admin EMAIL PASSWORD
 pip install -r requirements-dev.txt && pytest -q
 ```
 
-## Aturan penting
+## Rules
 
-- Status merchant: `pending→approved|rejected`, `approved→pending`, `rejected→pending`. Approved↔Rejected langsung dilarang; reject wajib alasan.
-- Stok dikurangi atomik; order bisa dibatalkan/kedaluwarsa (24 jam) dan stok dikembalikan.
-- Foto produk diubah ke WebP maks 800px dan disimpan di DB.
-- Semua form memakai CSRF; logout via POST.
+- **Listings last one day.** A product can be reserved on the day it is listed, until its pickup end time.
+  The vendor uses **Relist today** to list it again. In development the demo stores relist themselves.
+- A buyer can hold at most **2 open reservations**. An unpicked reservation expires at the pickup end time
+  and the stock returns.
+- "Food saved" counts collected orders only.
+- Store status: `pending → approved | rejected`, `approved → pending`, `rejected → pending`. Rejecting needs
+  a reason. Sending an approved store back to pending cancels its open reservations, as does deactivating or
+  deleting the vendor. A deleted store cannot be approved again.
+- Sign-in is limited to 5 failed attempts per account and address in 15 minutes. The counter is kept in
+  memory, so it assumes one server process (as in `Procfile`).
+- **Forgotten password:** an admin opens *Users*, creates a reset link (single use, 1 hour) and sends it to
+  the person. No email service is used. Admin passwords are reset with `flask create-admin`.
+- All forms use CSRF tokens. Uploaded photos are resized to WebP (longest side 1280 px) and stored in the database.
 
-## Frontend (Tailwind, desain dari Google Stitch)
+## Front end
 
-CSS sudah dikompilasi di `static/css/app.css` (di-commit), jadi Node **tidak** dibutuhkan untuk menjalankan app.
-Jika mengubah class di template, build ulang:
+The compiled CSS is in `static/css/app.css`, so Node is not needed to run the app.
+After changing classes in templates or scripts, rebuild it:
 
 ```bash
 cd frontend && npm install && npm run build
 ```
 
-## Akun & alur mitra
-
-- `/partner` — pilih "Daftar sebagai mitra" atau "Masuk sebagai mitra".
-- `/merchant/register` — publik; tamu mengisi email, password, dan data toko. Status awal *pending*; setelah disetujui admin, login mitra langsung ke dashboard.
-- `/account` — ganti nama, email (verifikasi password), password, nonaktifkan akun (bisa diaktifkan lagi dengan login), dan hapus permanen (persetujuan + ketik `HAPUS` + password).
-- Migrasi `0003_user_is_active` menambah kolom `users.is_active` (`flask db upgrade`).
-
-## Motion and guest mode
-
-- Cross-document View Transitions (`@view-transition` in `frontend/input.css`): product image morph (card to detail), a sliding active-tab pill, and a soft page enter. Browsers without support navigate normally. `prefers-reduced-motion` disables all of it.
-- Guests see a "Tamu · Masuk" pill and a dismissible strip. Pass/Profil tabs and "Buat QR Pass" open a bottom sheet (`partials/guest_sheet.html`) instead of redirecting; sign-in/sign-up keep `?next=`.
+- One navigation (`templates/partials/nav.html`): a tab bar on phones, a top bar from 768 px.
+- Loading states (`static/js/loading.js`): a shimmer behind images, a page skeleton when a page takes more
+  than 200 ms, and a spinner on buttons while a form is being sent.
+- Page transitions use cross-document View Transitions (a short fade). Only the tapped photo moves. Browsers without
+  support, and users who prefer reduced motion, navigate normally.

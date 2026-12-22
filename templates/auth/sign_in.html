@@ -1,28 +1,31 @@
 {% extends "auth/layout.html" %}
 {% from 'partials/forms.html' import field %}
-{% block title %}Masuk · Last Bite{% endblock %}
+{% block title %}Sign in · Last Bite{% endblock %}
 {% block form_body %}
   <div class="flex flex-col gap-1">
-    <h1 class="font-headline text-headline-sheet text-ink-dark">{{ 'Masuk sebagai Mitra' if partner else 'Masuk' }}</h1>
-    <p class="font-body text-body-md text-muted-ink">{{ 'Pantau status pengajuan atau kelola tokomu.' if partner else 'Selamat datang kembali di Last Bite.' }}</p>
+    <h1 class="font-headline text-headline-sheet">{{ 'Vendor sign in' if partner else 'Sign in' }}</h1>
+    <p class="font-body text-body-md text-muted-ink">{{ 'Check your application or manage your store.' if partner else 'Welcome back to Last Bite.' }}</p>
   </div>
-
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
   <form class="flex flex-col gap-4" method="post" action="{{ url_for('auth.sign_in', next=next_url or '', **({'as': 'partner'} if partner else {})) }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next_url or '' }}">
     {% if partner %}<input type="hidden" name="as" value="partner">{% endif %}
-    {{ field('signin-email', 'email', 'Email', 'email', email, 'nama@gmail.com', 'mail', autocomplete='email', maxlength=180, validate='email') }}
-    {{ field('signin-password', 'password', 'Password', 'password', '', 'Masukkan password', 'lock', autocomplete='current-password', maxlength=128) }}
-    <button type="submit" class="btn-olive mt-1">Masuk</button>
+    {{ field('signin-email', 'email', 'Email', 'email', email, 'name@gmail.com', 'mail', autocomplete='email', maxlength=180, validate='email') }}
+    {{ field('signin-password', 'password', 'Password', 'password', '', 'Your password', 'lock', autocomplete='current-password', maxlength=128) }}
+    <button type="submit" class="btn btn-primary btn-block mt-1">Sign in</button>
   </form>
-
-  <div class="flex flex-col items-center text-center gap-2 pt-1">
+  <details class="font-body text-body-sm text-muted-ink text-center">
+    <summary class="cursor-pointer list-none min-h-[44px] flex items-center justify-center font-label text-label-md text-brand-green-ink">Forgot your password?</summary>
+    <p>Ask the Last Bite admin for a reset link. It lets you choose a new password.</p>
+  </details>
+  <div class="flex flex-col items-center text-center">
     {% if partner %}
-      <p class="font-label text-label-sm text-muted-ink">Belum punya akun mitra? <a href="{{ url_for('vendor.register') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Daftarkan toko</a></p>
-      <p class="font-label text-label-xs text-muted-ink">Bukan mitra? <a href="{{ url_for('auth.sign_in') }}" class="text-ink-dark underline underline-offset-4 hover:text-brand-green-ink">Masuk sebagai pembeli</a></p>
+      <p class="font-label text-label-sm text-muted-ink">No vendor account? <a href="{{ url_for('vendor.register') }}" class="text-link">Register a store</a></p>
+      <p class="font-label text-label-sm text-muted-ink">Not a vendor? <a href="{{ url_for('auth.sign_in') }}" class="text-link">Sign in as a buyer</a></p>
     {% else %}
-      <p class="font-label text-label-sm text-muted-ink">Baru di sini? <a href="{{ url_for('auth.sign_up', next=next_url or '') }}" class="text-brand-green-ink font-semibold hover:underline underline-offset-4">Buat akun</a></p>
-      <p class="font-label text-label-xs text-muted-ink">Punya usaha makanan? <a href="{{ url_for('auth.partner_portal') }}" class="text-ink-dark underline underline-offset-4 hover:text-brand-green-ink">Portal Mitra</a></p>
+      <p class="font-label text-label-sm text-muted-ink">New here? <a href="{{ url_for('auth.sign_up', next=next_url or '') }}" class="text-link">Create an account</a></p>
+      <p class="font-label text-label-sm text-muted-ink">Run a food business? <a href="{{ url_for('auth.partner_portal') }}" class="text-link">Vendor portal</a></p>
     {% endif %}
   </div>
 {% endblock %}

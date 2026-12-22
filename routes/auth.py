@@ -1,11 +1,17 @@
+import hashlib
+
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
-from models import User, db
+
+import ratelimit
+from clock import as_utc, utcnow
+from models import PasswordReset, User, db
+from routes import start_session
 from utils import email_error, password_error, safe_next_url
 
 auth_bp = Blueprint("auth", __name__)
 
 MIN_PASSWORD = 8
-MAX_PASSWORD = 128  # cegah DoS lewat hashing password raksasa
+MAX_PASSWORD = 128  # avoid denial of service through huge password hashing
 
 
 def _redirect_for_role(user: User):
@@ -16,12 +22,6 @@ def _redirect_for_role(user: User):
             return redirect(url_for("vendor.dashboard"))
         return redirect(url_for("vendor.pending"))
     return redirect(url_for("buyer.explore"))
-
-
-def _login(user: User) -> None:
-    session.clear()  # cegah session fixation
-    session["user_id"] = user.id
-    session.permanent = True
 
 
 @auth_bp.route("/")
@@ -42,18 +42,18 @@ def sign_up():
 
         error = email_error(email) or password_error(password, MIN_PASSWORD, MAX_PASSWORD)
         if not error and User.query.filter_by(email=email).first():
-            error = "Email ini sudah terdaftar. Silakan masuk."
+            error = "That email is already registered. Please sign in."
         if error:
-            flash(error, "error")
-            return render_template("auth/sign_up.html", email=email, name=request.form.get("name", ""), error=error, next_url=next_url), 400
+            return render_template("auth/sign_up.html", email=email, name=request.form.get("name", ""),
+                                   error=error, next_url=next_url), 400
 
         user = User(name=name, email=email, role="buyer")
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
 
-        _login(user)
-        flash("Account created! Welcome to Last Bite.", "success")
+        start_session(user)
+        flash("Account created. Welcome to Last Bite.", "success")
         return redirect(next_url or url_for("buyer.explore"))
 
     return render_template("auth/sign_up.html", next_url=next_url)
@@ -61,7 +61,7 @@ def sign_up():
 
 @auth_bp.route("/partner")
 def partner_portal():
-    """Pilihan: daftar sebagai mitra baru, atau masuk ke akun mitra yang sudah ada."""
+    """Choose between registering a new store and signing in to an existing vendor account."""
     if g.current_user is not None and g.current_user.role == "vendor":
         return _redirect_for_role(g.current_user)
     return render_template("auth/partner_portal.html")
@@ -75,31 +75,68 @@ def sign_in():
 
     next_url = safe_next_url(request.args.get("next") or request.form.get("next") or "")
 
+    def page(email, error, status):
+        return render_template("auth/sign_in.html", email=email, next_url=next_url, partner=partner,
+                               error=error), status
+
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        email = request.form.get("email", "").strip().lower()[:180]
         password = request.form.get("password", "")
 
-        user = User.query.filter_by(email=email[:180]).first() if len(password) <= MAX_PASSWORD else None
+        if ratelimit.is_blocked(email):
+            return page(email, "Too many failed attempts. Wait 15 minutes, then try again.", 429)
+        user = User.query.filter_by(email=email).first() if len(password) <= MAX_PASSWORD else None
         if user is None or not user.check_password(password):
-            flash("Email atau password salah.", "error")
-            return render_template("auth/sign_in.html", email=email, next_url=next_url, partner=partner), 401
+            ratelimit.record_failure(email)
+            return page(email, "Incorrect email or password.", 401)
+        ratelimit.clear(email)
 
         reactivated = not user.is_active
         if reactivated:
             user.is_active = True
             db.session.commit()
-        _login(user)
+        start_session(user)
         if reactivated:
-            flash("Selamat datang kembali! Akunmu sudah diaktifkan lagi.", "success")
+            flash("Welcome back. Your account is active again.", "success")
 
         if partner and user.role == "buyer":
-            flash("Akun ini terdaftar sebagai pembeli. Ajukan tokomu di sini untuk menjadi mitra.", "info")
+            flash("This is a buyer account. Apply with your store here to become a vendor.", "info")
             return redirect(url_for("vendor.register"))
         if partner and user.role == "vendor" and user.merchant and not user.merchant.is_approved:
             return redirect(url_for("vendor.pending"))
         return redirect(next_url) if next_url else _redirect_for_role(user)
 
     return render_template("auth/sign_in.html", next_url=next_url, partner=partner)
+
+
+def token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@auth_bp.route("/auth/reset/<token>", methods=["GET", "POST"])
+def reset_password(token: str):
+    """Target of the one-time link an admin creates."""
+    reset = PasswordReset.query.filter_by(token_hash=token_hash(token)).first()
+    if reset is None or reset.used_at is not None or as_utc(reset.expires_at) < utcnow():
+        return render_template("auth/reset_password.html", invalid=True), 410
+
+    error = None
+    if request.method == "POST":
+        password = request.form.get("new_password", "")
+        error = password_error(password, MIN_PASSWORD, MAX_PASSWORD) or (
+            None if password == request.form.get("confirm_password", "") else "The passwords do not match.")
+        if not error:
+            user = reset.user
+            user.set_password(password)
+            user.session_version += 1  # sign out every device
+            PasswordReset.query.filter_by(user_id=user.id, used_at=None).update({"used_at": utcnow()})
+            db.session.commit()
+            ratelimit.clear(user.email)
+            session.clear()
+            flash("Password changed. Sign in with your new password.", "success")
+            return redirect(url_for("auth.sign_in"))
+
+    return render_template("auth/reset_password.html", error=error, token=token), 400 if error else 200
 
 
 @auth_bp.route("/auth/logout", methods=["POST"])

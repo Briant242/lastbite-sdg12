@@ -1,27 +1,21 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
-{# Layout auth: HP = foto + sheet putih; desktop = foto kiri, form kanan. #}
+{# Phone: photo with a white sheet. Desktop: photo left, form right. #}
 {% block guest_gate %}{% endblock %}
-{% block body_class %}bg-brand-green-solid text-ink-dark font-body antialiased{% endblock %}
+{% block body_pad %}{% endblock %}
+{% block body_class %}bg-brand-green-solid text-ink-dark{% endblock %}
 {% block content %}
-<div class="w-full min-h-screen flex flex-col lg:flex-row bg-brand-green-solid">
-  <header class="relative h-[220px] md:h-[280px] lg:h-auto lg:min-h-screen lg:w-1/2 overflow-hidden shrink-0">
-    <img src="{% block hero_img %}{{ url_for('static', filename='images/signup.webp') }}{% endblock %}" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-bottom">
-    <div class="absolute inset-0 bg-gradient-to-b from-black/25 to-transparent lg:from-black/10"></div>
+<div class="w-full min-h-screen flex flex-col lg:flex-row">
+  <header class="relative h-[200px] md:h-[260px] lg:h-auto lg:min-h-screen lg:w-1/2 overflow-hidden shrink-0">
+    <img src="{% block hero_img %}{{ url_for('static', filename='images/signup.webp') }}{% endblock %}" alt="" fetchpriority="high" class="absolute inset-0 w-full h-full object-cover object-bottom">
+    <div class="absolute inset-0 bg-gradient-to-b from-black/40 to-transparent"></div>
     <div class="relative z-10 px-5 pt-5 flex items-center justify-between">
-      <a href="{% block back_url %}{{ url_for('auth.welcome') }}{% endblock %}" aria-label="Kembali" class="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-pure-white hover:bg-black/20 transition-colors">{{ icon('back', 'w-5 h-5', '2') }}</a>
-      <span class="lg:hidden font-headline text-lg text-pure-white tracking-tight">Last Bite</span>
-    </div>
-    <div class="hidden lg:flex absolute bottom-10 left-10 right-10 z-10 flex-col gap-2 text-pure-white">
-      <span class="font-headline text-3xl tracking-tight">Last Bite</span>
-      <p class="font-body text-body-sm max-w-sm text-pure-white/90">Selamatkan makanan surplus dari toko terdekat sebelum terbuang. Dukung SDG 12.</p>
+      <a href="{% block back_url %}{{ url_for('auth.welcome') }}{% endblock %}" aria-label="Back" class="w-11 h-11 -ml-2 rounded-full inline-flex items-center justify-center text-pure-white hover:bg-black/20">{{ icon('back', 'w-5 h-5', '2') }}</a>
+      <span class="font-headline text-lg text-pure-white tracking-tight">Last Bite</span>
     </div>
   </header>
-
   <main class="relative z-10 -mt-6 lg:mt-0 flex-1 bg-pure-white rounded-t-sheet lg:rounded-none px-5 md:px-12 pt-7 pb-8 flex flex-col lg:justify-center lg:w-1/2">
-    <div class="w-full max-w-md mx-auto flex flex-col gap-5">
-      {% block form_body %}{% endblock %}
-    </div>
+    <div class="w-full max-w-md mx-auto flex flex-col gap-5">{% block form_body %}{% endblock %}</div>
   </main>
 </div>
 <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>

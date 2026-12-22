@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ code }} · Last Bite{% endblock %}
+{% block body_pad %}{% endblock %}
 {% block content %}
 <div class="w-full max-w-sm mx-auto min-h-screen flex flex-col items-center justify-center text-center gap-4 px-6 py-16">
   <p class="font-headline text-5xl text-brand-green-ink tabular-nums">{{ code }}</p>
   <p class="font-body text-body-md text-muted-ink max-w-xs">{{ message }}</p>
-  <a href="{{ url_for('buyer.explore') }}" class="mt-2 h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center justify-center transition-colors">Kembali ke Explore</a>
+  <a href="{{ url_for('buyer.explore') }}" class="mt-2 h-12 px-6 rounded-cta-pill bg-brand-green-solid hover:bg-brand-green-hover text-pure-white font-headline text-label-lg inline-flex items-center justify-center transition-colors">Back to Explore</a>
 </div>
 {% endblock %}

@@ -1,61 +1,50 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
 {% block title %}Pickup Pass · Last Bite{% endblock %}
-{% block body_class %}bg-pure-white text-ink-charcoal font-sans antialiased{% endblock %}
+{% block body_class %}bg-pure-white text-ink-dark{% endblock %}
+{% block body_pad %}{% endblock %}
+{% block nav %}{% with active_tab = 'orders', desktop_only = true %}{% include 'partials/nav.html' %}{% endwith %}{% endblock %}
 {% block content %}
 {% set st = order.status %}
-<div class="w-full max-w-sm md:max-w-md mx-auto min-h-screen bg-pure-white flex flex-col justify-between px-5 pt-4 pb-8">
-  <div>
-    <header class="py-2 flex items-center justify-between gap-3">
-      <a href="{{ url_for('buyer.explore') }}" aria-label="Kembali" class="w-9 h-9 -ml-2 rounded-sharp text-ink-charcoal hover:bg-hover-subtle inline-flex items-center justify-center transition-colors">{{ icon('back', 'w-5 h-5', '2') }}</a>
-      <h1 class="font-sans text-nav-title text-ink-charcoal">Pickup Pass</h1>
-      <a href="https://www.google.com/maps/search/?api=1&query={{ (order.merchant.business_name ~ ' ' ~ order.merchant.address)|urlencode }}" target="_blank" rel="noopener" class="font-sans text-nav-link text-olive-sage hover:underline py-1.5 px-1 rounded-sharp">Arah</a>
-    </header>
+<main class="page !max-w-md">
+  <header class="flex items-center justify-between gap-3">
+    <a href="{{ url_for('buyer.explore') }}" aria-label="Back to Explore" class="icon-btn md:hidden">{{ icon('back', 'w-5 h-5', '2') }}</a>
+    <h1 class="page-title flex-1">Pickup Pass</h1>
+    <a href="https://www.google.com/maps/search/?api=1&query={{ (order.merchant.business_name ~ ' ' ~ order.merchant.address)|urlencode }}" target="_blank" rel="noopener" class="text-link">Directions</a>
+  </header>
 
-    <section aria-label="Lokasi dan waktu ambil" class="pt-5 pb-4 flex flex-col gap-1">
-      <p class="font-sans text-store-head text-ink-charcoal text-pretty">{{ order.merchant.business_name }} · {{ order.merchant.address }}</p>
-      <p class="font-sans text-status-olive tabular-nums {{ 'text-olive-sage' if st == 'reserved' else ('text-red-700' if st in ('cancelled','expired') else 'text-muted-gray') }}">
-        {% if st == 'reserved' %}Ambil sebelum {{ order.items[0].product.pickup_end if order.items and order.items[0].product else '—' }}
-        {% elif st == 'completed' %}Sudah diambil · selesai
-        {% elif st == 'cancelled' %}Reservasi dibatalkan
-        {% else %}Reservasi kedaluwarsa{% endif %}
-      </p>
-    </section>
+  <section aria-label="Where and when">
+    <p class="font-headline text-store-head text-pretty">{{ order.merchant.business_name }}</p>
+    <p class="font-body text-body-sm text-muted-ink">{{ order.merchant.address }}</p>
+    <p class="font-label text-label-md tabular-nums mt-1 {{ 'text-brand-green-ink' if st == 'reserved' else ('text-red-700' if st in ('cancelled','expired') else 'text-muted-ink') }}">
+      {% if st == 'reserved' %}Pick up before {{ order.pickup_deadline|localtime('%H:%M, %d %b') if order.pickup_deadline else (order.items[0].product.pickup_end if order.items else '') }}
+      {% elif st == 'completed' %}Collected {{ order.completed_at|localtime }}
+      {% elif st == 'cancelled' %}Reservation cancelled{% if order.cancel_reason %}. {{ order.cancel_reason }}{% endif %}
+      {% else %}Expired: the pickup time passed{% endif %}
+    </p>
+  </section>
 
-    <section aria-label="QR pickup" class="py-8 flex flex-col items-center justify-center gap-4">
-      <div class="{{ '' if st == 'reserved' else 'opacity-25 grayscale' }} w-52 h-52 md:w-60 md:h-60 [&>svg]:w-full [&>svg]:h-full">{{ qr_svg|safe }}</div>
-      <p class="font-sans text-order-id text-ink-charcoal tabular-nums">#{{ order.order_code }}</p>
-      {% if st == 'reserved' %}<p class="font-sans text-caption-quiet text-muted-gray text-center">Tunjukkan QR ini ke kasir saat mengambil pesanan.</p>{% endif %}
-    </section>
-  </div>
+  <section aria-label="QR code" class="py-4 flex flex-col items-center gap-3">
+    <div class="{{ '' if st == 'reserved' else 'opacity-25 grayscale' }} w-56 h-56 md:w-60 md:h-60 [&>svg]:w-full [&>svg]:h-full">{{ qr_svg|safe }}</div>
+    <p class="font-headline text-order-id tabular-nums">#{{ order.order_code }}</p>
+    {% if st == 'reserved' %}<p class="field-hint text-center">Show this code to the cashier.</p>{% endif %}
+  </section>
 
-  <main class="flex flex-col">
-    <hr class="border-0 border-t border-divider-hairline">
-    <section aria-label="Item pesanan" class="py-4 flex flex-col gap-3">
-      {% for it in order.items %}
-      <div class="flex items-center justify-between gap-3">
-        <span class="font-sans text-row-item text-ink-charcoal">{{ it.quantity }}x {{ it.product_name }}</span>
-        <span class="font-sans text-row-price text-ink-charcoal tabular-nums shrink-0">{{ it.subtotal|rp }}</span>
-      </div>
-      {% endfor %}
-    </section>
-    <hr class="border-0 border-t border-divider-hairline">
-    <footer class="pt-4 flex flex-col gap-3">
-      <div class="flex items-baseline justify-between gap-3">
-        <span class="font-sans text-row-price text-ink-charcoal">Bayar tunai di kasir</span>
-        <span class="font-sans text-total-price text-ink-charcoal tabular-nums shrink-0">{{ order.total_price|rp }}</span>
-      </div>
-      <div class="inline-flex items-center gap-1.5 text-muted-gray">
-        {{ icon('leaf', 'w-4 h-4') }}
-        <span class="font-sans text-caption-quiet tabular-nums">+{{ order.total_weight_kg }} kg limbah makanan terselamatkan</span>
-      </div>
-      {% if st == 'reserved' %}
-      <form method="post" action="{{ url_for('buyer.cancel', order_code=order.order_code) }}" onsubmit="return confirm('Batalkan reservasi ini? Stok akan dikembalikan ke toko.')" class="pt-2">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="w-full h-11 rounded-sharp border border-border-hairline text-red-700 font-sans text-btn-sm hover:bg-red-50 transition-colors">Batalkan reservasi</button>
-      </form>
-      {% endif %}
-    </footer>
-  </main>
-</div>
+  <section aria-label="Order" class="border-t border-border-subtle pt-4 flex flex-col gap-3">
+    {% for it in order.items %}
+    <div class="flex justify-between gap-3 font-body text-row-item"><span>{{ it.quantity }} × {{ it.product_name }}</span><span class="tabular-nums shrink-0">{{ it.subtotal|rp }}</span></div>
+    {% endfor %}
+    <div class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-3">
+      <span class="font-label text-row-price">{{ 'Paid in cash' if st == 'completed' else 'Pay in cash at the counter' }}</span>
+      <span class="font-headline text-total-price tabular-nums shrink-0">{{ order.total_price|rp }}</span>
+    </div>
+    {% if st == 'reserved' %}
+    <form method="post" action="{{ url_for('buyer.cancel', order_code=order.order_code) }}" onsubmit="return confirm('Cancel this reservation? The food goes back to the store.')" class="pt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger btn-block">Cancel reservation</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('buyer.impact_profile') }}" class="text-link self-center">All reservations</a>
+  </section>
+</main>
 {% endblock %}

@@ -1,5 +1,5 @@
-"""Chaos / abuse testing: input di luar nalar, double-submit, balapan (race), dan data rusak.
-Tujuannya satu: app tidak boleh 500, data tidak boleh rusak, dan aturan bisnis tidak boleh jebol."""
+"""Chaos / abuse testing: absurd input, double submits, races and damaged data.
+The app must not return 500, data must stay intact and business rules must hold."""
 import io
 import threading
 
@@ -26,7 +26,7 @@ def stock(pid):
     return db.session.get(Product, pid).stock_qty
 
 
-# ------------------------------------------------------------- input aneh
+# ------------------------------------------------------------ weird input
 @pytest.mark.parametrize("val", WEIRD)
 def test_weird_values_never_crash_forms(world, client, val):
     va = client().login("va@t.id")
@@ -47,7 +47,7 @@ def test_weird_values_never_crash_forms(world, client, val):
     admin = client().login("admin@t.id")
     no_500(admin.post(f"/admin/verifications/{world.mc_id}/action", {"action": val, "reason": val, "return_status": val}))
     no_500(admin.get("/admin/verifications", query_string={"status": val}))
-    # tidak ada data rusak yang lolos
+    # no damaged data gets through
     for p in Product.query.all():
         assert p.stock_qty >= 0 and 0 < p.rescue_price < p.original_price <= 10_000_000
 
@@ -65,7 +65,7 @@ def test_xss_is_escaped_in_every_page(world, client):
     va = client().login("va@t.id")
     xss = '<script>alert("x")</script>'
     va.post("/vendor/products/new", {"name": xss, "original_price": "40000", "rescue_price": "18000",
-                                     "stock_qty": "2", "weight_kg": "0.5", "pickup_start": "10:00", "pickup_end": "11:00"})
+                                     "stock_qty": "2", "weight_kg": "0.5", "pickup_start": "00:00", "pickup_end": "23:59"})
     for url in ("/explore", "/vendor/dashboard", "/nearby"):
         assert xss not in va.get(url).get_data(as_text=True)
     admin = client().login("admin@t.id")
@@ -77,7 +77,7 @@ def test_xss_is_escaped_in_every_page(world, client):
 def test_ssti_not_evaluated(world, client):
     va = client().login("va@t.id")
     va.post("/vendor/products/new", {"name": "{{7*7}}", "original_price": "40000", "rescue_price": "18000",
-                                     "stock_qty": "2", "weight_kg": "0.5", "pickup_start": "10:00", "pickup_end": "11:00"})
+                                     "stock_qty": "2", "weight_kg": "0.5", "pickup_start": "00:00", "pickup_end": "23:59"})
     html = client().get("/explore").get_data(as_text=True)
     assert "{{7*7}}" in html and ">49<" not in html
 
@@ -87,11 +87,11 @@ def test_extremely_long_inputs_are_truncated_or_rejected(world, client):
     r = c.post("/auth/sign-up", {"email": "a" * 300 + "@x.id", "password": "password1"})
     assert r.status_code == 400
     r = c.post("/auth/sign-up", {"email": "ok@x.id", "password": "p" * 5000})
-    assert r.status_code == 400  # cegah DoS hashing password raksasa
+    assert r.status_code == 400  # prevents hashing huge passwords
     va = client().login("va@t.id")
     va.post("/vendor/products/new", {"name": "N" * 5000, "description": "D" * 50000, "original_price": "40000",
                                      "rescue_price": "18000", "stock_qty": "2", "weight_kg": "0.5",
-                                     "pickup_start": "10:00", "pickup_end": "11:00"})
+                                     "pickup_start": "00:00", "pickup_end": "23:59"})
     p = Product.query.filter(Product.name.like("NNN%")).one()
     assert len(p.name) <= 150 and len(p.description) <= 1000
 
@@ -99,13 +99,13 @@ def test_extremely_long_inputs_are_truncated_or_rejected(world, client):
 def test_numbers_out_of_reason_rejected(world, client):
     va = client().login("va@t.id")
     base = {"name": "X", "original_price": "40000", "rescue_price": "18000", "stock_qty": "2", "weight_kg": "0.5",
-            "pickup_start": "10:00", "pickup_end": "11:00"}
+            "pickup_start": "00:00", "pickup_end": "23:59"}
     for k, v in [("stock_qty", "-5"), ("stock_qty", "100000"), ("weight_kg", "-1"), ("weight_kg", "nan"),
                  ("weight_kg", "inf"), ("weight_kg", "9999"), ("original_price", "-1"), ("original_price", "99999999999"),
                  ("rescue_price", "0")]:
         assert va.post("/vendor/products/new", {**base, k: v}).status_code == 400, (k, v)
     assert Product.query.filter_by(name="X").count() == 0
-    # stok tidak bisa dibuat negatif / meledak
+    # stock cannot go negative or explode
     assert va.post_json(f"/vendor/products/{world.pa_id}/stock", {"delta": -10**6}).status_code == 400
     assert va.post_json(f"/vendor/products/{world.pa_id}/stock", {"delta": 10**30}).status_code == 400
     assert stock(world.pa_id) == 3
@@ -120,7 +120,7 @@ def test_malformed_json_bodies(world, client):
         assert r.status_code < 500, body
 
 
-# ------------------------------------------------------- aturan bisnis dibobol
+# ------------------------------------------------- business rule abuse
 def test_price_and_total_tampering_has_no_effect(world, client):
     b = client().login("b1@t.id")
     b.post(f"/cart/add/{world.pa_id}", {"quantity": 1, "rescue_price": "1", "price": "1", "total_price": "1"})
@@ -138,7 +138,7 @@ def test_cart_quantity_abuse_is_clamped(world, client):
     b.post("/orders/create")
     o = Order.query.one()
     assert 1 <= o.items[0].quantity <= 3 and stock(world.pa_id) >= 0
-    # update item yang tidak ada di tas tidak boleh menyelundupkan item
+    # updating an item that is not in the bag must not add it
     b2 = client().login("b2@t.id")
     b2.post(f"/cart/update/{world.pb_id}", {"quantity": "2"})
     assert b2.post("/orders/create").status_code == 302 and Order.query.count() == 1
@@ -170,7 +170,7 @@ def test_price_change_after_cart_uses_current_price_snapshot(world, client):
     assert Order.query.one().total_price == 20000
     p.rescue_price = 1000
     db.session.commit()
-    assert Order.query.one().items[0].unit_price == 20000  # snapshot, tidak ikut berubah
+    assert Order.query.one().items[0].unit_price == 20000  # snapshot, does not change
 
 
 def test_vendor_cannot_order_from_own_store(world, client):
@@ -205,7 +205,7 @@ def test_tampered_or_stale_session(world, client, app):
     c.set_cookie("session", "garbage.value.here")
     assert no_500(c.get("/profile/impact")).status_code == 302
     c2 = client().login("b1@t.id")
-    User.query.filter_by(email="b1@t.id").delete()  # akun dihapus saat sesi masih hidup
+    User.query.filter_by(email="b1@t.id").delete()  # account deleted while its session is alive
     db.session.commit()
     assert no_500(c2.get("/profile/impact")).status_code == 302
 
@@ -213,7 +213,7 @@ def test_tampered_or_stale_session(world, client, app):
 # ---------------------------------------------------------------- file upload
 def _upload(va, payload, filename="x.png", name="U"):
     data = {"name": name, "original_price": "40000", "rescue_price": "18000", "stock_qty": "2", "weight_kg": "0.5",
-            "pickup_start": "10:00", "pickup_end": "11:00", "photo": (io.BytesIO(payload), filename)}
+            "pickup_start": "00:00", "pickup_end": "23:59", "photo": (io.BytesIO(payload), filename)}
     return va.post("/vendor/products/new", data, content_type="multipart/form-data")
 
 
@@ -235,7 +235,7 @@ def test_hostile_uploads(world, client):
         "bmp": _img("BMP"),
         "truncated": good[: len(good) // 2],
         "png_header_only": good[:8],
-        "pixel_bomb": _img("PNG", (12000, 12000), "1"),   # file kecil, 144 juta piksel
+        "pixel_bomb": _img("PNG", (12000, 12000), "1"),   # small file, 144 million pixels
         "polyglot": good + b"<?php evil(); ?>",
     }
     for label, payload in cases.items():
@@ -243,7 +243,7 @@ def test_hostile_uploads(world, client):
         assert r.status_code in (400, 302), label
         if label != "polyglot":
             assert r.status_code == 400, label
-    # polyglot boleh lolos, tapi hasilnya di-encode ulang jadi WebP murni (payload php hilang)
+    # a polyglot may pass, but it is re-encoded to clean WebP (the PHP payload is gone)
     p = Product.query.filter_by(name="U-polyglot").first()
     assert p is None or b"<?php" not in p.image_data
 
@@ -256,9 +256,9 @@ def test_upload_with_alpha_and_exif_rotation(world, client):
         assert Image.open(io.BytesIO(Product.query.filter_by(name=n).one().image_data)).format == "WEBP"
 
 
-# --------------------------------------------------------------- balapan nyata
+# ------------------------------------------------------------- real races
 def test_race_many_buyers_one_scarce_item(tmp_path):
-    """25 pembeli serentak berebut stok 3 -> terjual persis 3, tidak ada oversell."""
+    """25 buyers race for a stock of 3: exactly 3 are sold."""
     from app import create_app
     from config import TestConfig
 
@@ -285,7 +285,7 @@ def test_race_many_buyers_one_scarce_item(tmp_path):
             with app.app_context():
                 c.login(email)
                 c.post(f"/cart/add/{pid}", {"quantity": 1})
-                db.session.remove()  # lepas koneksi sebelum balapan dimulai
+                db.session.remove()  # release the connection before the race
                 barrier.wait(timeout=60)
                 results.append(c.post("/orders/create").status_code)
         except Exception as exc:  # noqa
@@ -304,7 +304,7 @@ def test_race_many_buyers_one_scarce_item(tmp_path):
 
 
 def test_race_cancel_and_complete_same_order(world, client):
-    """Pembeli membatalkan sementara vendor menyelesaikan: hanya satu yang menang, stok konsisten."""
+    """The buyer cancels while the vendor completes: only one wins and stock stays consistent."""
     b = client().login("b1@t.id")
     b.post(f"/cart/add/{world.pa_id}", {"quantity": 2})
     b.post("/orders/create")
