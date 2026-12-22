@@ -10,8 +10,7 @@ def _database_url() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
         return f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'lastbite.db')}"
-    # Render/Heroku provide "postgres://". Name the driver: SQLAlchemy 2.1 would otherwise
-    # pick psycopg 3, and requirements.txt installs psycopg2.
+    # Name the driver we install. SQLAlchemy 2.1 defaults to psycopg 3 for plain postgresql:// URLs.
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
             return "postgresql+psycopg2://" + url[len(prefix):]
@@ -34,26 +33,24 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
-    MAX_CONTENT_LENGTH = 6 * 1024 * 1024  # raw phone photos are accepted and downscaled by the server
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
 
-    # Session & cookie
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = IS_PROD
     PERMANENT_SESSION_LIFETIME = timedelta(days=14)
 
-    # Static file caching (CSS, JS, images)
     SEND_FILE_MAX_AGE_DEFAULT = timedelta(hours=6)
 
-    # Demo accounts: on by default outside production only
+    # The demo passwords are public, so this is off in production unless asked for.
     SEED_DEMO = os.environ.get("SEED_DEMO", "0" if IS_PROD else "1") == "1"
-    ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL")        # created automatically when set
+    DEMO_RELIST = SEED_DEMO and not IS_PROD
+    ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL")
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 
     AUTO_MIGRATE = True
-    ORDER_EXPIRY_HOURS = 24  # fallback for orders without a pickup deadline
-    DEMO_RELIST = SEED_DEMO and not IS_PROD
-    TRUST_PROXY = IS_PROD  # behind Render's proxy, so rate limiting sees the real client address
+    ORDER_EXPIRY_HOURS = 24  # for old orders without a pickup deadline
+    TRUST_PROXY = IS_PROD  # Render's proxy passes on the visitor's address
 
 
 class TestConfig(Config):

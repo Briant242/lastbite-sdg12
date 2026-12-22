@@ -11,7 +11,7 @@
       <h1 class="page-title">Your bag</h1>
     </div>
     {% if items %}
-    <form method="post" action="{{ url_for('buyer.cart_clear') }}" onsubmit="return confirm('Remove everything from your bag?')">
+    <form method="post" action="{{ url_for('buyer.cart_clear') }}" data-confirm="Remove everything from your bag?">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="press min-h-[44px] px-3 font-label text-label-md text-reject-ink hover:underline underline-offset-4">Empty bag</button>
     </form>
@@ -37,7 +37,7 @@
             <form method="post" action="{{ url_for('buyer.cart_update', product_id=entry.product.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="quantity" value="{{ entry.qty + delta }}">
-              <button type="submit" aria-label="{{ label }} {{ entry.product.name }}" {% if delta == 1 and entry.qty >= entry.product.stock_qty %}disabled{% endif %} class="press w-11 h-11 rounded-full hover:bg-sage-pill disabled:opacity-30 inline-flex items-center justify-center">{{ icon(ic, 'w-4 h-4', '2') }}</button>
+              <button type="submit" aria-label="{{ label }} {{ entry.product.name }}" {% if delta == 1 and entry.qty >= [entry.product.stock_qty, max_per_item]|min %}disabled{% endif %} class="press w-11 h-11 rounded-full hover:bg-sage-pill disabled:opacity-30 inline-flex items-center justify-center">{{ icon(ic, 'w-4 h-4', '2') }}</button>
             </form>
           {% endfor %}
         </div>
@@ -54,6 +54,7 @@
       <form method="post" action="{{ url_for('buyer.create_order') }}" class="pt-2" {% if not current_user %}data-guest-gate data-next="{{ url_for('buyer.reservation') }}"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+        <input type="hidden" name="expected_total" value="{{ total_price }}">
         <button type="submit" class="btn btn-primary btn-block">Reserve and get QR Pass</button>
       </form>
       <p class="field-hint">You can hold up to 2 reservations at a time.</p>

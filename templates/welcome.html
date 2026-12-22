@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Last Bite · Save surplus food{% endblock %}
+{% block title %}Last Bite · Good food at a lower price{% endblock %}
 {% block body_class %}bg-brand-green-solid text-pure-white font-body antialiased{% endblock %}
 {% block body_pad %}{% endblock %}
 {% block content %}
@@ -11,8 +11,8 @@
       <img fetchpriority="high" decoding="async" src="{{ url_for('static', filename='images/welcome.webp') }}" alt="A fresh meal on a round white plate" width="420" height="420" class="w-full h-full object-cover">
     </div>
     <div class="flex flex-col items-center lg:items-start text-center lg:text-left gap-3 lg:flex-1 lg:order-1">
-      <h1 class="font-headline text-headline-lg-mobile md:text-4xl lg:text-5xl lg:leading-[1.1] text-pure-white text-balance">Save surplus food before it is wasted.</h1>
-      <p class="font-body text-body-md text-pure-white/90 text-pretty max-w-xs md:max-w-md">Buy food from nearby stores around closing time, at a lower price, and support SDG 12.</p>
+      <h1 class="font-headline text-headline-lg-mobile md:text-4xl lg:text-5xl lg:leading-[1.1] text-pure-white text-balance">Good food at a lower price.</h1>
+      <p class="font-body text-body-md text-pure-white/90 text-pretty max-w-xs md:max-w-md">Buy from nearby stores before they close, and help less food go to waste (SDG 12).</p>
       <div class="hidden lg:flex flex-col gap-3 pt-4 w-full max-w-xs">
         <a href="{{ url_for('buyer.explore') }}" class="w-full h-12 px-6 rounded-cta-pill bg-pure-white text-ink-dark font-headline text-label-lg inline-flex items-center justify-center hover:bg-canvas-offwhite transition-colors">Start exploring</a>
       </div>

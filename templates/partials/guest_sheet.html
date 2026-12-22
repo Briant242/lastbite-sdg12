@@ -12,33 +12,4 @@
     </div>
   </div>
 </dialog>
-<script>
-(function(){
-  var d=document.getElementById('guest-sheet'); if(!d||!d.showModal)return;
-  var inA=d.querySelector('[data-sheet-signin]'), upA=d.querySelector('[data-sheet-signup]'), last=null, closing=false;
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function open(next){
-    var q='?next='+encodeURIComponent(next||location.pathname+location.search);
-    inA.href=d.dataset.signin+q; upA.href=d.dataset.signup+q;
-    last=document.activeElement; closing=false;
-    d.showModal();
-    requestAnimationFrame(function(){requestAnimationFrame(function(){d.dataset.open='true';});});
-  }
-  function close(){
-    if(closing||!d.open)return; closing=true; d.dataset.open='false';
-    setTimeout(function(){d.close(); if(last&&last.focus)last.focus();}, reduce?0:300);
-  }
-  // capture phase: runs before the loading handlers, which skip cancelled events
-  document.addEventListener('click',function(e){
-    var el=e.target.closest('[data-guest-gate]:not(form)'); if(!el)return;
-    if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-    e.preventDefault(); open(el.dataset.next||el.getAttribute('href'));
-  },true);
-  document.addEventListener('submit',function(e){
-    var f=e.target; if(!f.matches||!f.matches('form[data-guest-gate]'))return;
-    e.preventDefault(); open(f.dataset.next);
-  },true);
-  d.addEventListener('click',function(e){ if(e.target===d||e.target.closest('[data-sheet-close]'))close(); });
-  d.addEventListener('cancel',function(e){ e.preventDefault(); close(); });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/guest-sheet.js') }}" defer></script>

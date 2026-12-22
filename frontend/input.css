@@ -19,7 +19,11 @@
     outline: 2px solid #3B6E29 !important;
     outline-offset: 2px;
   }
+  /* One very long word must not stretch the page for everybody. */
+  h1, h2, h3, p, dt, dd, li { overflow-wrap: anywhere; }
+  main, main > *, main .grid > *, main .panel { min-width: 0; }
   input[type='search']::-webkit-search-cancel-button { display: none; }
+  [hidden] { display: none !important; }  /* layout classes such as flex must not reveal hidden elements */
   @media (max-width: 639px) { input, select, textarea { font-size: 16px; } }
 }
 @layer components {

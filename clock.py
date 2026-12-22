@@ -1,4 +1,4 @@
-"""Local time helpers. Pickup windows are wall-clock times in the store's timezone."""
+"""Pickup times are local wall-clock times. Everything stored in the database is UTC."""
 import os
 from datetime import date, datetime, time, timezone
 from zoneinfo import ZoneInfo
@@ -23,8 +23,10 @@ def now_hhmm() -> str:
 
 
 def as_utc(value: datetime) -> datetime:
-    """SQLite returns naive datetimes; everything stored is UTC."""
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+    """A datetime without a timezone is taken to be UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def to_local(value: datetime) -> datetime:

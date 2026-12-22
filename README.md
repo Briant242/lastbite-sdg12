@@ -20,7 +20,7 @@ An existing `instance/lastbite.db` is upgraded in place. Back it up first.
 | `APP_ENV` | `production` requires `SECRET_KEY`, turns on Secure cookies and trusts one proxy |
 | `SECRET_KEY` | required in production |
 | `DATABASE_URL` | PostgreSQL or SQLite (`postgres://` is converted) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | creates the admin account at start |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | creates the admin account at the first start; later starts leave its password alone |
 | `SEED_DEMO` | `1` or `0`; on by default outside production |
 | `APP_TIMEZONE` | timezone for pickup times, default `Asia/Jakarta` |
 
@@ -29,7 +29,7 @@ An existing `instance/lastbite.db` is upgraded in place. Back it up first.
 ```bash
 flask db upgrade
 flask seed
-flask create-admin EMAIL PASSWORD
+flask create-admin EMAIL      # asks for the password
 pip install -r requirements-dev.txt && pytest -q
 ```
 
@@ -43,7 +43,7 @@ pip install -r requirements-dev.txt && pytest -q
 - Store status: `pending → approved | rejected`, `approved → pending`, `rejected → pending`. Rejecting needs
   a reason. Sending an approved store back to pending cancels its open reservations, as does deactivating or
   deleting the vendor. A deleted store cannot be approved again.
-- Sign-in is limited to 5 failed attempts per account and address in 15 minutes. The counter is kept in
+- Password checks are limited to 5 failed attempts per account and address in 15 minutes. The counter is kept in
   memory, so it assumes one server process (as in `Procfile`).
 - **Forgotten password:** an admin opens *Users*, creates a reset link (single use, 1 hour) and sends it to
   the person. No email service is used. Admin passwords are reset with `flask create-admin`.
@@ -63,3 +63,15 @@ cd frontend && npm install && npm run build
   than 200 ms, and a spinner on buttons while a form is being sent.
 - Page transitions use cross-document View Transitions (a short fade). Only the tapped photo moves. Browsers without
   support, and users who prefer reduced motion, navigate normally.
+
+## Deploy on PythonAnywhere
+
+Set these in the WSGI file, above the line that imports the app, then press **Reload**:
+
+```python
+import os
+os.environ["APP_ENV"] = "production"
+os.environ["SECRET_KEY"] = "a long random text that is not in the code"
+```
+
+`instance/lastbite.db` holds all data. Back it up before an update and never replace it.

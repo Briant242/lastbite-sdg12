@@ -33,7 +33,7 @@
   </div>
 
   <nav aria-label="Categories" class="-mx-5 px-5 md:mx-0 md:px-0 flex gap-2 overflow-x-auto">
-    {% for key in [''] + categories|list %}
+    {% for key in ('',) + CATEGORIES %}
       {% set on = active_category == key %}
       <a href="{{ url_for('buyer.explore', category=key or None, q=search_query or None) }}" {% if on %}aria-current="true"{% endif %}
          class="press shrink-0 h-11 px-4 rounded-full border inline-flex items-center font-label text-label-md {{ 'bg-brand-green-solid border-brand-green-solid text-pure-white' if on else 'bg-pure-white border-border-hairline text-ink-dark hover:border-brand-green-ink' }}">{{ key or 'All' }}</a>
@@ -52,7 +52,7 @@
       <article class="press-card panel relative h-full p-3.5 flex flex-col justify-between gap-3 hover:border-brand-green/40">
         <a href="{{ url_for('buyer.food_detail', product_id=p.id) }}" class="card-link absolute inset-0 z-[1] rounded-card" aria-label="{{ p.name }}, {{ p.rescue_price|rp }}"></a>
         <div class="flex flex-col gap-2">
-          <h3 class="font-headline text-card-title text-ink-dark text-balance">{{ p.name }}</h3>
+          <h3 class="font-headline text-card-title text-ink-dark text-balance line-clamp-3">{{ p.name }}</h3>
           <div class="flex flex-wrap items-baseline gap-x-2">
             <span class="font-headline text-price-md text-ink-dark tabular-nums whitespace-nowrap">{{ p.rescue_price|rp }}</span>
             <s class="font-body text-price-strike text-muted-ink tabular-nums whitespace-nowrap">{{ p.original_price|rp }}</s>
@@ -85,14 +85,7 @@
     {% endif %}
   </section>
 </main>
-<script>
-  (function(){
-    var b=document.getElementById('search-toggle'),w=document.getElementById('search-wrap'),i=document.getElementById('search-input');
-    b.addEventListener('click',function(){
-      var open=w.dataset.open!=='true';
-      w.dataset.open=open; b.setAttribute('aria-expanded',open);
-      if(open)setTimeout(function(){i.focus({preventScroll:true});},120);
-    });
-  })();
-</script>
+{% endblock %}
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/pages/explore.js') }}" defer></script>
 {% endblock %}

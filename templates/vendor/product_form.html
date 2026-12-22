@@ -13,6 +13,7 @@
 
   <form method="post" action="{{ url_for('vendor.edit_product', product_id=product.id) if product else url_for('vendor.add_product') }}" enctype="multipart/form-data" class="panel p-5 flex flex-col gap-5">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if product %}<input type="hidden" name="stock_before" value="{{ form.get('stock_before', product.stock_qty) }}">{% endif %}
     <label class="relative w-full h-40 rounded-sharp border border-dashed border-border-dashed bg-surface-field hover:bg-hover-subtle flex flex-col items-center justify-center gap-2 cursor-pointer overflow-hidden">
       <img id="photo-preview" alt="" class="absolute inset-0 w-full h-full object-cover" {% if product %}src="{{ product_image(product) }}"{% else %}hidden{% endif %}>
       <span id="photo-hint" class="relative flex items-center gap-2 px-3 py-2 rounded-full bg-pure-white/90 font-label text-label-md text-ink-dark">{{ icon('camera', 'w-5 h-5') }}{{ 'Change photo' if product else 'Add a photo (optional)' }}</span>
@@ -29,7 +30,7 @@
     </div>
     <div class="flex flex-col gap-1.5">
       <label for="category" class="field-label">Category</label>
-      <select id="category" name="category" class="field">{% for c in ['Bakery','Meals','Drinks','Produce'] %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
+      <select id="category" name="category" class="field">{% for c in CATEGORIES %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
     </div>
     <div class="flex flex-col gap-1.5">
       <div class="grid grid-cols-2 gap-3">
@@ -40,7 +41,7 @@
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div class="flex flex-col gap-1.5"><label for="stock-qty" class="field-label">Stock today</label><input id="stock-qty" name="stock_qty" type="number" min="{{ 0 if product else 1 }}" max="9999" value="{{ form.get('stock_qty', 3) }}" required class="field tabular-nums"></div>
-      <div class="flex flex-col gap-1.5"><label for="weight" class="field-label">Weight per item (kg)</label><input id="weight" name="weight_kg" type="number" step="0.05" min="0.05" max="50" value="{{ form.get('weight_kg', 0.45) }}" required class="field tabular-nums"></div>
+      <div class="flex flex-col gap-1.5"><label for="weight" class="field-label">Weight per item (kg)</label><input id="weight" name="weight_kg" type="number" step="0.01" min="0.05" max="50" value="{{ form.get('weight_kg', 0.45) }}" required class="field tabular-nums"></div>
     </div>
     <fieldset class="flex flex-col gap-1.5">
       <legend class="field-label mb-1.5">Pickup window today</legend>
@@ -52,17 +53,7 @@
     <button type="submit" class="btn btn-primary btn-block">{{ 'Save changes' if product else 'Publish for today' }}</button>
   </form>
 </main>
-<script>
-(function () {
-  var o = document.getElementById('original-price'), r = document.getElementById('rescue-price'), h = document.getElementById('discount-hint');
-  function disc() { var a = +o.value, b = +r.value;
-    if (a > 0 && b > 0 && b < a) h.textContent = Math.round((1 - b / a) * 100) + '% off the normal price';
-    else if (a > 0 && b >= a) h.textContent = 'The rescue price must be lower than the normal price'; else h.textContent = ''; }
-  o.addEventListener('input', disc); r.addEventListener('input', disc); disc();
-  document.getElementById('photo-input').addEventListener('change', function () {
-    var f = this.files[0], img = document.getElementById('photo-preview');
-    if (!f) return;
-    img.src = URL.createObjectURL(f); img.hidden = false; });
-})();
-</script>
+{% endblock %}
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/pages/product-form.js') }}" defer></script>
 {% endblock %}

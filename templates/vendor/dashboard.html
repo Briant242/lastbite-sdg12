@@ -15,9 +15,9 @@
   <div class="flex items-center gap-2 flex-wrap">
     {% if live %}
     <div class="rounded-full border border-border-hairline inline-flex items-center">
-      <button type="button" aria-label="Less stock for {{ p.name }}" class="stepper-minus press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
+      <button type="button" aria-label="Less stock for {{ p.name }}" data-step="-1" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
       <output class="stepper-val w-9 text-center font-headline text-label-md tabular-nums" aria-label="Stock">{{ p.stock_qty }}</output>
-      <button type="button" aria-label="More stock for {{ p.name }}" class="stepper-plus press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
+      <button type="button" aria-label="More stock for {{ p.name }}" data-step="1" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
     </div>
     <button type="button" role="switch" aria-checked="{{ 'true' if p.is_active else 'false' }}" aria-label="Show {{ p.name }} to buyers" class="toggle-switch group h-11 w-14 inline-flex items-center justify-center shrink-0">
       <span class="relative block w-11 h-6 rounded-full bg-border-dashed group-aria-checked:bg-brand-green-solid transition-colors"><span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-pure-white group-aria-checked:translate-x-5 transition-transform"></span></span>
@@ -30,7 +30,7 @@
     {% endif %}
     <span class="flex-1"></span>
     <a href="{{ url_for('vendor.edit_product', product_id=p.id) }}" class="text-link px-2">Edit</a>
-    <form method="post" action="{{ url_for('vendor.delete_product', product_id=p.id) }}" onsubmit="return confirm('Delete this product?')">
+    <form method="post" action="{{ url_for('vendor.delete_product', product_id=p.id) }}" data-confirm="Delete this product?">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="press min-h-[44px] px-2 font-label text-label-md text-reject-ink hover:underline underline-offset-4">Delete</button>
     </form>
@@ -68,42 +68,7 @@
   </section>
   {% endif %}
 </main>
-<script>
-(function () {
-  const csrf = document.querySelector('meta[name="csrf-token"]').content;
-  const error = document.getElementById('dash-error');
-  async function send(button, url, body) {
-    error.hidden = true;
-    window.lbBusy(button, true);
-    try {
-      const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}, body: JSON.stringify(body || {})});
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error);
-      return data;
-    } catch (e) {
-      error.textContent = 'The change was not saved. Reload the page and try again.';
-      error.hidden = false;
-      error.scrollIntoView({block: 'nearest'});
-      return null;
-    } finally {
-      window.lbBusy(button, false);
-    }
-  }
-  document.querySelectorAll('.product-row').forEach((row) => {
-    const id = row.dataset.productId, val = row.querySelector('.stepper-val'), sw = row.querySelector('.toggle-switch');
-    if (!sw) return;
-    ['minus', 'plus'].forEach((dir) => {
-      const b = row.querySelector('.stepper-' + dir);
-      b.addEventListener('click', async () => {
-        const data = await send(b, `/vendor/products/${id}/stock`, {delta: dir === 'plus' ? 1 : -1});
-        if (data) val.textContent = String(data.stock_qty);
-      });
-    });
-    sw.addEventListener('click', async () => {
-      const data = await send(sw, `/vendor/products/${id}/toggle`);
-      if (data) sw.setAttribute('aria-checked', String(data.is_active));
-    });
-  });
-})();
-</script>
+{% endblock %}
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/pages/vendor-dashboard.js') }}" defer></script>
 {% endblock %}

@@ -39,7 +39,7 @@
       <span class="font-headline text-total-price tabular-nums shrink-0">{{ order.total_price|rp }}</span>
     </div>
     {% if st == 'reserved' %}
-    <form method="post" action="{{ url_for('buyer.cancel', order_code=order.order_code) }}" onsubmit="return confirm('Cancel this reservation? The food goes back to the store.')" class="pt-2">
+    <form method="post" action="{{ url_for('buyer.cancel', order_code=order.order_code) }}" data-confirm="Cancel this reservation? The food goes back to the store." class="pt-2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-danger btn-block">Cancel reservation</button>
     </form>

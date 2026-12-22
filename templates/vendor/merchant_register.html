@@ -7,7 +7,7 @@
   {% set f = form or {} %}
   <div class="flex flex-col gap-1">
     <h1 class="font-headline text-headline-sheet">{{ 'Apply again' if merchant else 'Become a vendor' }}</h1>
-    <p class="font-body text-body-sm text-muted-ink">{{ 'Fix your store details and send them for review.' if merchant else 'Create a vendor account and apply with your store. You can sign in any time to check the status.' }}</p>
+    <p class="font-body text-body-sm text-muted-ink">{{ 'Fix your store details and send them for review.' if merchant else ('Tell us about your store. Your account becomes a vendor account.' if current_user else 'Create a vendor account and apply with your store. You can sign in any time to check the status.') }}</p>
   </div>
 
   {% if merchant and merchant.rejection_reason %}<p class="alert">Last rejection reason: {{ merchant.rejection_reason }}</p>{% endif %}
@@ -25,11 +25,11 @@
       <label for="partner-food-category" class="field-label">Food category</label>
       {% set cur = f.get('food_category') or (merchant.food_category if merchant else 'Bakery') %}
       <select id="partner-food-category" name="food_category" class="field">
-        {% for c in ['Bakery','Meals','Drinks','Produce'] %}<option value="{{ c }}" {{ 'selected' if c == cur }}>{{ c }}</option>{% endfor %}
+        {% for c in CATEGORIES %}<option value="{{ c }}" {{ 'selected' if c == cur }}>{{ c }}</option>{% endfor %}
       </select>
     </div>
     {{ field('partner-address', 'address', 'Store address', 'text', f.get('address') or (merchant.address if merchant else ''), 'Jl. Panglima Sudirman, Lumajang', 'pin', required=False, maxlength=255) }}
-    <button type="submit" class="btn btn-primary btn-block mt-1">{{ 'Send again' if merchant else 'Create account and apply' }}</button>
+    <button type="submit" class="btn btn-primary btn-block mt-1">{{ 'Send again' if merchant else ('Apply' if current_user else 'Create account and apply') }}</button>
   </form>
 
   {% if not current_user %}

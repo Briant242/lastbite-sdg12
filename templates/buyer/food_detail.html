@@ -44,29 +44,20 @@
     <form method="post" action="{{ url_for('buyer.cart_add', product_id=product.id) }}" class="mt-auto sticky bottom-0 -mx-5 px-5 md:mx-0 md:px-0 py-3 bg-pure-white border-t border-border-subtle md:border-0 flex items-center gap-3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if can_order %}
-      <div class="h-12 rounded-full border border-border-hairline inline-flex items-center shrink-0">
-        <button id="qty-minus" type="button" aria-label="Fewer" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
-        <output id="qty-value" class="w-6 text-center font-headline text-label-lg tabular-nums">1</output>
-        <input type="hidden" name="quantity" id="qty-input" value="1">
-        <button id="qty-plus" type="button" aria-label="More" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
+      <div id="quantity" data-max="{{ [product.stock_qty, 20]|min }}" data-price="{{ product.rescue_price }}" data-original-price="{{ product.original_price }}" class="h-12 rounded-full border border-border-hairline inline-flex items-center shrink-0">
+        <button data-step="-1" type="button" aria-label="Fewer" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('minus', 'w-4 h-4', '2') }}</button>
+        <output class="w-6 text-center font-headline text-label-lg tabular-nums">1</output>
+        <input type="hidden" name="quantity" value="1">
+        <button data-step="1" type="button" aria-label="More" class="press w-11 h-11 rounded-full hover:bg-sage-pill inline-flex items-center justify-center">{{ icon('plus', 'w-4 h-4', '2') }}</button>
       </div>
       <button type="submit" class="btn btn-primary flex-1 h-12">Add to bag</button>
       {% else %}
-      <a href="{{ url_for('buyer.explore') }}" class="btn btn-outline btn-block">{{ 'Back to listings' }}</a>
+      <a href="{{ url_for('buyer.explore') }}" class="btn btn-outline btn-block">Back to listings</a>
       {% endif %}
     </form>
   </div>
 </main>
-{% if can_order %}
-<script>
-(function(){
-  var qty=1,max=Math.min({{ product.stock_qty }},20),unit={{ product.rescue_price }},orig={{ product.original_price }};
-  var fmt=function(n){return 'Rp '+n.toLocaleString('en-US');};
-  function render(){document.getElementById('qty-value').textContent=qty;document.getElementById('qty-input').value=qty;
-    document.getElementById('price').textContent=fmt(qty*unit);document.getElementById('price-strike').textContent=fmt(qty*orig);}
-  document.getElementById('qty-minus').onclick=function(){if(qty>1){qty--;render();}};
-  document.getElementById('qty-plus').onclick=function(){if(qty<max){qty++;render();}};
-})();
-</script>
-{% endif %}
+{% endblock %}
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/pages/food-detail.js') }}" defer></script>
 {% endblock %}

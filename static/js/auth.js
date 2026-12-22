@@ -1,52 +1,59 @@
-// Auth forms: show/hide password and live email / password checks.
-(function () {
-  var EMAIL = /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+// Forms with passwords: show/hide button and checks while typing. The server checks everything again.
+(() => {
+  // Same rule as EMAIL_RE in utils.py
+  const EMAIL = /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
 
-  document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var input = document.getElementById(btn.dataset.togglePassword);
-      var show = input.type === 'password';
+  document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     });
   });
 
-  function setError(wrap, input, msg) {
-    var box = wrap.querySelector('[data-error]'), hint = wrap.querySelector('[data-hint]');
-    if (!box) return;
-    box.textContent = msg || '';
-    box.classList.toggle('hidden', !msg);
-    input.classList.toggle('field-error', !!msg);
-    if (hint) hint.classList.toggle('hidden', !!msg);
+  function problemWith(input) {
+    const rule = input.dataset.validate;
+    if (!input.value) return '';
+    if (rule === 'email' && !EMAIL.test(input.value.trim())) {
+      return 'That email format is not valid. Example: name@gmail.com.';
+    }
+    if (rule === 'password' && input.value.length < 8) {
+      return 'Password must be at least 8 characters.';
+    }
+    if (rule.startsWith('match:')) {
+      const other = document.getElementById(rule.slice('match:'.length));
+      if (input.value !== other.value) return 'The passwords do not match.';
+    }
+    return '';
   }
 
   function check(input) {
-    var v = input.value, kind = input.dataset.validate, wrap = input.closest('[data-field]');
-    if (!wrap || !kind) return true;
-    var msg = '';
-    if (kind === 'email') {
-      v = v.trim();
-      if (v && !EMAIL.test(v)) msg = 'That email format is not valid. Example: name@gmail.com.';
-    } else if (kind === 'password') {
-      if (v && v.length < 8) msg = 'Password must be at least 8 characters.';
-    } else if (kind.indexOf('match:') === 0) {
-      var other = document.getElementById(kind.slice(6));
-      if (v && other && v !== other.value) msg = 'The passwords do not match.';
-    }
-    setError(wrap, input, msg);
-    return !msg;
+    const problem = problemWith(input);
+    const field = input.closest('[data-field]');
+    const error = field.querySelector('[data-error]');
+    error.textContent = problem;
+    error.classList.toggle('hidden', !problem);
+    input.classList.toggle('field-error', Boolean(problem));
+    const hint = field.querySelector('[data-hint]');
+    if (hint) hint.classList.toggle('hidden', Boolean(problem));
+    return !problem;
   }
 
-  document.querySelectorAll('[data-validate]').forEach(function (input) {
-    input.addEventListener('blur', function () { check(input); });
-    input.addEventListener('input', function () { if (input.classList.contains('field-error')) check(input); });
+  document.querySelectorAll('[data-validate]').forEach((input) => {
+    input.addEventListener('blur', () => check(input));
+    input.addEventListener('input', () => {
+      if (input.classList.contains('field-error')) check(input);
+    });
   });
 
-  document.querySelectorAll('form').forEach(function (form) {
-    form.addEventListener('submit', function (e) {
-      var ok = true, first = null;
-      form.querySelectorAll('[data-validate]').forEach(function (i) { if (!check(i)) { ok = false; first = first || i; } });
-      if (!ok) { e.preventDefault(); first.focus(); }
+  document.querySelectorAll('form').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      const invalid = [...form.querySelectorAll('[data-validate]')].filter((input) => !check(input));
+      if (invalid.length) {
+        event.preventDefault();
+        invalid[0].focus();
+      }
     });
   });
 })();

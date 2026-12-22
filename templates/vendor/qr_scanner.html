@@ -30,7 +30,7 @@
       <p class="alert text-center">This order is {{ order.status }}. Do not hand it over.</p>
     {% else %}
       {% for action, label, style in [('complete','Confirm cash received','btn-primary'),('cancel','Cancel order','btn-danger')] %}
-      <form method="post" action="{{ url_for('vendor.scanner') }}" {% if action == 'cancel' %}onsubmit="return confirm('Cancel this order and return the stock?')"{% endif %}>
+      <form method="post" action="{{ url_for('vendor.scanner') }}" {% if action == 'cancel' %}data-confirm="Cancel this order and return the stock?"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="order_code" value="{{ order.order_code }}">
         <input type="hidden" name="action" value="{{ action }}">

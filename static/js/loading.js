@@ -1,114 +1,169 @@
-// Loading states and page transitions. Loaded in <head> so it is ready before the first paint.
-(function () {
-  var root = document.documentElement;
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Loading states and page transitions. Loaded in <head>, because some of this must be ready
+// before the first paint.
+(() => {
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Keyboard focus outline only for keyboard users.
-  addEventListener('keydown', function (e) { if (e.key === 'Tab') root.classList.add('kbd'); }, true);
-  addEventListener('pointerdown', function () { root.classList.remove('kbd'); }, true);
+  // Show focus outlines only to people using the keyboard.
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') root.classList.add('kbd');
+  }, true);
+  addEventListener('pointerdown', () => root.classList.remove('kbd'), true);
 
-  // ── Image placeholders ──────────────────────────────────────────────
-  function settle(img) {
-    var box = img.closest && img.closest('.skel-img');
+  // Photos shimmer until they have loaded (or failed).
+  function stopShimmer(image) {
+    const box = image.closest('.skel-img');
     if (box) box.classList.add('is-loaded');
   }
-  document.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') settle(e.target); }, true);
-  document.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') settle(e.target); }, true);
-  document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.skel-img img').forEach(function (img) { if (img.complete) settle(img); });
+  for (const type of ['load', 'error']) {
+    document.addEventListener(type, (event) => {
+      if (event.target.tagName === 'IMG') stopShimmer(event.target);
+    }, true);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.skel-img img').forEach((image) => {
+      if (image.complete) stopShimmer(image);
+    });
   });
 
-  // ── Page skeleton for slow navigations ──────────────────────────────
-  var SLOW_MS = 200, timer = null;
-  function shapeFor(path) {
+  // If the next page is slow, cover this one with a skeleton shaped like it.
+  const SHOW_AFTER = 200;
+  const GIVE_UP_AFTER = 15000;
+  let showTimer;
+  let giveUpTimer;
+
+  function shapeOf(path) {
     if (path === '/explore') return 'grid';
-    if (path.indexOf('/food/') === 0) return 'detail';
+    if (path.startsWith('/food/')) return 'detail';
     return 'list';
   }
+
   function hideSkeleton() {
-    clearTimeout(timer);
-    var box = document.getElementById('page-skeleton');
-    if (box) { box.hidden = true; box.textContent = ''; }
+    clearTimeout(showTimer);
+    clearTimeout(giveUpTimer);
+    const skeleton = document.getElementById('page-skeleton');
+    if (skeleton) {
+      skeleton.hidden = true;
+      skeleton.textContent = '';
+    }
   }
-  function scheduleSkeleton(url) {
+
+  function showSkeletonSoon(url) {
     hideSkeleton();
-    timer = setTimeout(function () {
-      var box = document.getElementById('page-skeleton');
-      var tpl = document.getElementById('skeleton-' + shapeFor(url.pathname));
-      if (!box || !tpl) return;
-      box.appendChild(tpl.content.cloneNode(true));
-      box.hidden = false;
-    }, SLOW_MS);
+    showTimer = setTimeout(() => {
+      const skeleton = document.getElementById('page-skeleton');
+      const template = document.getElementById(`skeleton-${shapeOf(url.pathname)}`);
+      skeleton.append(template.content.cloneNode(true));
+      skeleton.hidden = false;
+    }, SHOW_AFTER);
+    giveUpTimer = setTimeout(stopLoading, GIVE_UP_AFTER);
   }
-  document.addEventListener('click', function (e) {
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = e.target.closest && e.target.closest('a[href]');
-    if (!a || a.target || a.hasAttribute('download')) return;
-    var url = new URL(a.href, location.href);
-    if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
-    scheduleSkeleton(url);
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href);
+    const samePage = url.pathname === location.pathname && url.search === location.search;
+    if (url.origin !== location.origin || (samePage && url.hash)) return;
+    showSkeletonSoon(url);
   });
 
-  // ── Busy buttons while a form is being sent ─────────────────────────
-  var busy = [];
-  function setBusy(el, on) {
-    if (!el) return;
-    el.classList.toggle('is-busy', on);
-    el.setAttribute('aria-busy', on ? 'true' : 'false');
-    if ('disabled' in el) el.disabled = on;
+  // A button shows a spinner and cannot be pressed again while its request is running.
+  const busyButtons = new Set();
+
+  function setBusy(button, busy) {
+    const hadFocus = document.activeElement === button;
+    button.classList.toggle('is-busy', busy);
+    button.setAttribute('aria-busy', String(busy));
+    button.disabled = busy;
+    if (busy) {
+      busyButtons.add(button);
+      if (hadFocus) button.dataset.refocus = '';
+    } else {
+      busyButtons.delete(button);
+      if ('refocus' in button.dataset) button.focus({ preventScroll: true });
+      delete button.dataset.refocus;
+    }
   }
-  window.lbBusy = setBusy;
-  document.addEventListener('submit', function (e) {
-    var form = e.target;
-    var button = e.submitter || form.querySelector('[type="submit"]');
-    // wait a tick: validation or confirm() may still cancel the submit
-    setTimeout(function () {
-      if (e.defaultPrevented) return;
-      if ((form.method || '').toLowerCase() === 'get') scheduleSkeleton(new URL(form.action, location.href));
-      if (button) { setBusy(button, true); busy.push(button); }
-    }, 0);
-  });
-  addEventListener('pageshow', function () {  // also after the Back button
-    hideSkeleton();
-    busy.splice(0).forEach(function (el) { setBusy(el, false); });
+  window.setBusy = setBusy;
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    const button = event.submitter || form.querySelector('[type="submit"]');
+    // Wait until the other submit handlers have run, because they may cancel it.
+    setTimeout(() => {
+      if (event.defaultPrevented) return;
+      if (form.method === 'get') showSkeletonSoon(new URL(form.action));
+      if (button) setBusy(button, true);
+    });
   });
 
-  // ── Shared photo transition: only the tapped photo moves ────────────
-  var NAME = 'product-photo';
-  function productId(url) {
-    var m = url && new URL(url, location.href).pathname.match(/^\/food\/(\d+)$/);
-    return m ? m[1] : null;
+  function stopLoading() {
+    hideSkeleton();
+    busyButtons.forEach((button) => setBusy(button, false));
   }
-  function photoFor(id) { return id && document.querySelector('[data-photo="' + id + '"]'); }
-  function clearNames() {
-    document.querySelectorAll('[data-photo]').forEach(function (el) { el.style.viewTransitionName = ''; });
+  addEventListener('pageshow', stopLoading); // also runs after the Back button
+  // The visitor pressed Stop, or the connection dropped.
+  if (window.navigation) navigation.addEventListener('navigateerror', stopLoading);
+
+  // Between a list and a product, the tapped photo moves to its new place.
+  const PHOTO = 'product-photo';
+
+  function productIn(url) {
+    const match = url && new URL(url).pathname.match(/^\/food\/(\d+)$/);
+    return match && match[1];
   }
-  addEventListener('pageswap', function (e) {
-    if (!e.viewTransition || !e.activation) return;
-    var to = e.activation.entry && e.activation.entry.url;
-    clearNames();
-    var skeleton = document.getElementById('page-skeleton');
-    if (reduce || (skeleton && !skeleton.hidden)) return;
-    var here = productId(location.href);
-    var el = photoFor(here || productId(to));
-    // leaving a detail page: move the photo only when going back to a list
-    if (el && (!here || /^\/(explore|nearby)$/.test(new URL(to).pathname))) el.style.viewTransitionName = NAME;
+
+  function photoOf(productId) {
+    return productId && document.querySelector(`[data-photo="${productId}"]`);
+  }
+
+  function forgetPhotos() {
+    document.querySelectorAll('[data-photo]').forEach((photo) => {
+      photo.style.viewTransitionName = '';
+    });
+  }
+
+  addEventListener('pageswap', (event) => {
+    if (!event.viewTransition || !event.activation) return;
+    forgetPhotos();
+    const skeleton = document.getElementById('page-skeleton');
+    if (reduceMotion || !skeleton.hidden) return;
+
+    const target = event.activation.entry.url;
+    const current = productIn(location.href);
+    const photo = photoOf(current || productIn(target));
+    const goingToList = /^\/(explore|nearby)$/.test(new URL(target).pathname);
+    if (photo && (!current || goingToList)) photo.style.viewTransitionName = PHOTO;
   });
-  addEventListener('pagereveal', function (e) {
-    var vt = e.viewTransition;
-    var activation = window.navigation && window.navigation.activation;
-    if (!vt || !activation || !activation.from || reduce) return;
-    clearNames();
-    var here = productId(location.href);
-    var el = photoFor(here || productId(activation.from.url));
-    if (!el) return;
-    el.style.viewTransitionName = NAME;
-    var round = getComputedStyle(el).borderTopLeftRadius;
-    var other = here ? (/\/nearby$/.test(new URL(activation.from.url).pathname) ? '12px' : '50%') : '24px';
-    vt.ready.then(function () {
-      root.animate({ borderRadius: [other, round] },
-        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both', pseudoElement: '::view-transition-group(' + NAME + ')' });
-    }).catch(function () {});
-    vt.finished.then(function () { el.style.viewTransitionName = ''; });
+
+  addEventListener('pagereveal', (event) => {
+    const from = window.navigation?.activation?.from?.url;
+    if (!event.viewTransition || !from || reduceMotion) return;
+    forgetPhotos();
+    const current = productIn(location.href);
+    const photo = photoOf(current || productIn(from));
+    if (!photo) return;
+
+    photo.style.viewTransitionName = PHOTO;
+    // Photos are round on Explore, square in Nearby and large on the product page.
+    let oldRadius = '24px';
+    if (current) oldRadius = new URL(from).pathname === '/nearby' ? '12px' : '50%';
+    const newRadius = getComputedStyle(photo).borderTopLeftRadius;
+
+    event.viewTransition.ready.then(() => {
+      root.animate(
+        { borderRadius: [oldRadius, newRadius] },
+        {
+          duration: 300,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'both',
+          pseudoElement: `::view-transition-group(${PHOTO})`,
+        },
+      );
+    }).catch(() => {}); // the browser skipped the transition
+    event.viewTransition.finished.then(forgetPhotos);
   });
 })();
